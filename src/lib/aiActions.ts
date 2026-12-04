@@ -152,6 +152,7 @@ export const aiActionSchema = z.discriminatedUnion('type', [
     openingBalance: numberInput,
     accountType: z.enum(['checking', 'savings', 'cash', 'credit', 'investment', 'other']).optional(),
   }),
+  z.object({ type: z.literal('finance.account.delete'), account: z.string().trim().min(1).max(120) }),
 
   z.object({
     type: z.literal('habit.create'),
@@ -285,6 +286,7 @@ Finanças:
 {"type":"finance.transaction.update","description":"descrição atual","dateKey":"YYYY-MM-DD opcional","changes":{"description":"...","amount":35.90,"kind":"expense|income","dateKey":"YYYY-MM-DD","account":"nome","category":"nome"}}
 {"type":"finance.transaction.delete","description":"descrição atual","dateKey":"YYYY-MM-DD opcional"}
 {"type":"finance.account.create","name":"...","openingBalance":0,"accountType":"checking|savings|cash|credit|investment|other"}
+{"type":"finance.account.delete","account":"nome atual"}
 
 Hábitos:
 {"type":"habit.create","name":"...","cadence":"daily|weekly","targetPerPeriod":7,"icon":"flame","area":"nome"}
@@ -712,6 +714,17 @@ async function applyAction(action: AiAction, ask: (message: string) => boolean):
       return `Conta criada: ${account.name}.`;
     }
 
+    case 'finance.account.delete': {
+      const account = await requireAccount(action.account);
+      const linked = await db.financeTransactions.filter((tx) => tx.deletedAt === null && tx.accountId === account.id).count();
+      const msg = linked
+        ? `Excluir a conta "${account.name}"? ${linked} lan?amento(s) ficar?o sem conta vinculada.`
+        : `Excluir a conta "${account.name}"?`;
+      if (!ask(msg)) return 'Exclus?o da conta cancelada.';
+      await softDelete(db.financeAccounts, account.id, 'financeAccount');
+      return `Conta exclu?da: ${account.name}.`;
+    }
+
     case 'habit.create': {
       const existingHabits = await db.habits.filter((habit) => habit.deletedAt === null).toArray();
       if (existingHabits.some((habit) => normalize(habit.name) === normalize(action.name))) {
@@ -1076,6 +1089,7 @@ export function describeAiAction(action: AiAction): string {
     case 'finance.transaction.update': return `Atualizar lançamento "${action.description}"`;
     case 'finance.transaction.delete': return `Excluir lançamento "${action.description}"`;
     case 'finance.account.create': return `Criar conta "${action.name}"`;
+    case 'finance.account.delete': return `Excluir conta "${action.account}"`;
     case 'habit.create': return `Criar hábito "${action.name}"`;
     case 'habit.update': return `Atualizar hábito "${action.habit}"`;
     case 'habit.checkin': return `Marcar check-in em "${action.habit}"`;
