@@ -4,7 +4,7 @@ import { Download, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
 import { downloadText, now } from '../core';
 import { db } from '../db';
 import { getSetting, setSetting } from '../repo';
-import { startTourDemo } from '../seed';
+import { ensureSeed, startTourDemo } from '../seed';
 import { useUi } from '../store';
 import { Button, Card, Field, Input, PageHeader, Toggle } from '../ui';
 
@@ -70,13 +70,15 @@ export default function SettingsPage() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as { format?: string; data?: Record<string, unknown[]> };
-      if (parsed.format !== 'personal-os-backup-v1' || !parsed.data) throw new Error('Formato inválido.');
-      if (!window.confirm(Importar backup vai substituir os dados locais atuais ( tabelas). Continuar?)) return;
-      const tables = expected;
+      if (!parsed.data || typeof parsed.data !== 'object') throw new Error('Arquivo de backup inv?lido.');
+      const expected = ['workspaces','areas','pages','blocks','tasks','projects','goals','habits','habitEntries','events','financeAccounts','financeCategories','financeTransactions','budgets','studySubjects','studySessions','focusSessions','tags','entityTags','entityLinks','files','databases','dbRecords','templates','automations','settings','usageEvents','reports','recommendations','aiConversations','aiMessages','notifications','lifeEvents','changeLog'] as const;
+      const present = expected.filter((name) => Array.isArray(parsed.data?.[name]));
+      if (present.length === 0) throw new Error('Backup sem tabelas reconhecidas.');
+      if (!window.confirm(`Importar backup vai substituir os dados locais atuais (${present.length} tabelas). Continuar?`)) return;
       const privateSettings = new Set(['aiBrain', 'aiBrainVersion', 'aiProxyUrl', 'aiProvider']);
       await db.transaction('rw', db.tables, async () => {
         for (const t of db.tables) await t.clear();
-        for (const name of tables) {
+        for (const name of expected) {
           const table = (db as any)[name];
           let rows = parsed.data?.[name];
           if (name === 'settings' && Array.isArray(rows)) {
@@ -85,7 +87,8 @@ export default function SettingsPage() {
           if (table && Array.isArray(rows) && rows.length > 0) await table.bulkPut(rows);
         }
       });
-      notify('Backup importado. Recarregando…', 'success');
+      await ensureSeed();
+      notify('Backup importado. Recarregando.', 'success');
       setTimeout(() => window.location.reload(), 600);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Falha ao importar backup.';
