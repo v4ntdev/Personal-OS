@@ -1062,3 +1062,39 @@ export function parseAiResponse(raw: string): ParsedAiResponse {
 
   return { reply: reply || text, actions, invalidActions };
 }
+export function describeAiAction(action: AiAction): string {
+  switch (action.type) {
+    case 'task.create': return `Criar tarefa "${action.title}"`;
+    case 'task.update': return `Atualizar tarefa "${action.task}"`;
+    case 'task.delete': return `Excluir tarefa "${action.task}"`;
+    case 'study.subject.create': return `Criar matéria "${action.name}"`;
+    case 'study.subject.update': return `Atualizar matéria "${action.subject}"`;
+    case 'study.subject.delete': return `Excluir matéria "${action.subject}"`;
+    case 'study.session.create': return `Registrar sessão de estudo (${action.minutes} min) em "${action.subject}"`;
+    case 'study.session.delete': return `Excluir sessão de estudo em "${action.subject}"`;
+    case 'finance.transaction.create': return `Registrar ${action.kind === 'income' ? 'receita' : 'despesa'} "${action.description}"`;
+    case 'finance.transaction.update': return `Atualizar lançamento "${action.description}"`;
+    case 'finance.transaction.delete': return `Excluir lançamento "${action.description}"`;
+    case 'finance.account.create': return `Criar conta "${action.name}"`;
+    case 'habit.create': return `Criar hábito "${action.name}"`;
+    case 'habit.update': return `Atualizar hábito "${action.habit}"`;
+    case 'habit.checkin': return `Marcar check-in em "${action.habit}"`;
+    case 'habit.delete': return `Excluir hábito "${action.habit}"`;
+    case 'project.create': return `Criar projeto "${action.name}"`;
+    case 'project.update': return `Atualizar projeto "${action.project}"`;
+    case 'project.delete': return `Excluir projeto "${action.project}"`;
+    case 'goal.create': return `Criar meta "${action.title}"`;
+    case 'goal.update': return `Atualizar meta "${action.goal}"`;
+    case 'goal.delete': return `Excluir meta "${action.goal}"`;
+    case 'area.create': return `Criar área "${action.name}"`;
+    case 'area.update': return `Atualizar área "${action.area}"`;
+    case 'area.delete': return `Excluir área "${action.area}"`;
+    case 'event.create': return `Criar evento "${action.title}"`;
+    case 'event.update': return `Atualizar evento "${action.event}"`;
+    case 'event.delete': return `Excluir evento "${action.event}"`;
+    case 'page.create': return `Criar página "${action.title}"`;
+    case 'page.update': return `Atualizar página "${action.page}"`;
+    case 'page.delete': return `Excluir página "${action.page}"`;
+    default: return 'Ação proposta';
+  }
+}
