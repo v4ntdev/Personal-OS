@@ -15,7 +15,7 @@ interface UiState {
   tourOpen: boolean;
   setSidebar: (open: boolean) => void;
   setPalette: (open: boolean) => void;
-  notify: (message: string, tone?: ToastTone) => void;
+  notify: (message: string, tone?: ToastTone, opts?: { actionLabel?: string; onAction?: () => void }) => void;
   clearToast: () => void;
   openTour: () => void;
   closeTour: () => void;
@@ -30,7 +30,7 @@ export const useUi = create<UiState>((set) => ({
   tourOpen: false,
   setSidebar: (open) => set({ sidebarOpen: open }),
   setPalette: (open) => set({ paletteOpen: open }),
-  notify: (message, tone = 'info') => set({ toast: { id: ++toastId, message, tone } }),
+  notify: (message, tone = 'info', opts) => set({ toast: { id: ++toastId, message, tone, actionLabel: opts?.actionLabel, onAction: opts?.onAction } }),
   clearToast: () => set({ toast: null }),
   openTour: () => set({ tourOpen: true, paletteOpen: false }),
   closeTour: () => set({ tourOpen: false }),

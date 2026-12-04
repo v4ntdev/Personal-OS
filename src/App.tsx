@@ -537,7 +537,8 @@ function Shell() {
       {toast && (
         <div className={cx('toast', toast.tone)} role="status">
           <DynIcon name={toast.tone === 'error' ? 'x' : 'check'} size={15} />
-          <span>{toast.message}</span>
+          <span style={{ flex: 1 }}>{toast.message}</span>
+          {toast.actionLabel && toast.onAction && <button className="btn btn-ghost btn-sm" onClick={() => { toast.onAction?.(); clearToast(); }}>{toast.actionLabel}</button>}
         </div>
       )}
     </div>
