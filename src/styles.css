@@ -627,3 +627,10 @@ mark { background: rgba(139, 124, 246, 0.3); color: #e6e0ff; border-radius: 3px;
   .chart-controls { width: 100%; }
   .chart-controls select { flex: 1; }
 }
+/* AI layout */
+.ai-layout { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 12px; }
+.ai-conversations { padding: 12px; max-height: calc(100vh - 260px); overflow: auto; }
+@media (max-width: 960px) {
+  .ai-layout { grid-template-columns: 1fr; }
+  .ai-conversations { max-height: 180px; }
+}
