@@ -71,8 +71,8 @@ export default function SettingsPage() {
       const text = await file.text();
       const parsed = JSON.parse(text) as { format?: string; data?: Record<string, unknown[]> };
       if (parsed.format !== 'personal-os-backup-v1' || !parsed.data) throw new Error('Formato inválido.');
-      if (!window.confirm('Importar vai substituir os dados locais atuais. Continuar?')) return;
-      const tables = Object.keys(parsed.data);
+      if (!window.confirm(Importar backup vai substituir os dados locais atuais ( tabelas). Continuar?)) return;
+      const tables = expected;
       const privateSettings = new Set(['aiBrain', 'aiBrainVersion', 'aiProxyUrl', 'aiProvider']);
       await db.transaction('rw', db.tables, async () => {
         for (const t of db.tables) await t.clear();
@@ -88,7 +88,8 @@ export default function SettingsPage() {
       notify('Backup importado. Recarregando…', 'success');
       setTimeout(() => window.location.reload(), 600);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Falha ao importar backup.', 'error');
+      const msg = err instanceof Error ? err.message : 'Falha ao importar backup.';
+      notify(msg.toLowerCase().includes('quota') ? 'Armazenamento insuficiente para importar este backup.' : msg, 'error');
     }
   }
 
