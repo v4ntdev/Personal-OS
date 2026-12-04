@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  BookOpen, Boxes, BrainCircuit, CalendarDays, CheckCircle2, ChevronRight, Command, FileText, Layers,
-  Goal, GraduationCap, LayoutDashboard, ListTodo, Menu, Plus, Search, Settings, Sparkles, Target,
+  BookOpen, Boxes, BarChart3, CalendarDays, CheckCircle2, ChevronRight, Command, FileText, Layers,
+  Goal, GraduationCap, LayoutDashboard, ListTodo, Menu, MessageSquare, Plus, Search, Settings, Target,
   Wallet, X, Zap,
 } from 'lucide-react';
 import { cx, dateKey } from './core';
@@ -60,8 +60,8 @@ const nav = [
   {
     group: 'Sistema',
     items: [
-      { to: '/intelligence', label: 'Inteligência', icon: BrainCircuit },
-      { to: '/ai', label: 'Assistente IA', icon: Sparkles },
+      { to: '/intelligence', label: 'Inteligência', icon: BarChart3 },
+      { to: '/ai', label: 'Assistente', icon: MessageSquare },
       { to: '/settings', label: 'Configurações', icon: Settings },
     ],
   },
@@ -324,10 +324,10 @@ function Palette() {
   ];
   const results = query.trim()
     ? [
-        ...staticCmds.filter((c) => c.label.toLowerCase().includes(query.toLowerCase())).map((c) => ({ ...c, icon: 'sparkles' })),
+        ...staticCmds.filter((c) => c.label.toLowerCase().includes(query.toLowerCase())).map((c) => ({ ...c, icon: 'arrow-right' })),
         ...(pages ?? []).filter((p) => p.title.toLowerCase().includes(query.toLowerCase())).map((p) => ({ label: p.title, hint: 'Página', to: `/pages/${p.id}`, icon: p.icon ?? 'file-text' })),
       ].slice(0, 12)
-    : staticCmds.slice(0, 10).map((c) => ({ ...c, icon: 'sparkles' }));
+    : staticCmds.slice(0, 10).map((c) => ({ ...c, icon: 'arrow-right' }));
 
   useEffect(() => {
     if (open) { setQuery(''); setIndex(0); }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Eye, MessageSquarePlus, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, Eye, MessageSquarePlus, Send, Trash2, X } from 'lucide-react';
 import { AI_ENDPOINT } from '../config';
 import { dateKey, now } from '../core';
 import { db } from '../db';
@@ -192,8 +192,8 @@ export default function AiPage() {
     <div>
       <PageHeader
         eyebrow="Sistema"
-        title="Assistente de IA"
-        subtitle="Copiloto sob demanda. Pedidos de mudança são validados antes de alterar dados; exclusões pedem confirmação."
+        title="Assistente"
+        subtitle="Pe?a resumos, organiza??o ou altera??es no workspace. Mudan?as s?o revisadas antes de aplicar."
         actions={<div style={{ display: 'flex', gap: 8 }}><Button variant="ghost" icon={<MessageSquarePlus size={14} />} onClick={() => void newConversation()}>Nova</Button></div>}
         dataTour="ai"
       />
@@ -214,7 +214,6 @@ export default function AiPage() {
 
         <div>
           <div className="ai-note" style={{ marginBottom: 14 }}>
-            <Sparkles size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
             Nada é enviado até você pressionar Enviar. O contexto enviado é limitado ao que for relevante para o pedido.
           </div>
 
@@ -223,7 +222,7 @@ export default function AiPage() {
               {messages.length <= 1 && !busy ? <EmptyState title="Converse com seu workspace" description="Pergunte sobre prioridades, peça resumos ou solicite alterações. Antes de aplicar mudanças, você verá uma prévia." /> : messages.map((m, i) => (
                 <div key={i} className={`msg ${m.role}`}>{m.content}</div>
               ))}
-              {busy && <div className="msg assistant">Pensando...</div>}
+              {busy && <div className="msg assistant">Processando...</div>}
             </div>
             <div className="chat-input">
               <textarea className="input textarea" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ex.: O que devo priorizar hoje? Crie uma tarefa para revisar orçamento amanhã." onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />

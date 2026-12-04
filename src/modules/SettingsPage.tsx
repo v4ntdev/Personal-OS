@@ -10,7 +10,7 @@ import { Button, Card, Field, Input, PageHeader, Toggle } from '../ui';
 
 const tabs = [
   { id: 'workspace', label: 'Workspace' },
-  { id: 'ai', label: 'IA' },
+  { id: 'ai', label: 'Assistente' },
   { id: 'data', label: 'Dados & backup' },
   { id: 'about', label: 'Sobre' },
 ] as const;
@@ -135,7 +135,7 @@ export default function SettingsPage() {
 
           {tab === 'ai' && (
             <Card className="settings-card">
-              <h2>Assistente de IA</h2>
+              <h2>Assistente</h2>
               <p className="tiny">O assistente é opcional e funciona sob demanda. Quando você envia uma mensagem, apenas o texto e um resumo do workspace são processados; nada é enviado antes disso e nenhuma credencial fica no app.</p>
               <div className="ai-note">As alterações pedidas à IA são validadas localmente antes de tocar nos seus dados. Exclusões sempre pedem confirmação. Você pode continuar usando todo o Personal OS sem a IA.</div>
               <div className="setting-row">
