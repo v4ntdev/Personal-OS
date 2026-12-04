@@ -127,7 +127,7 @@ export default function Intelligence() {
       )}
 
       <div className="ai-note" style={{ marginTop: 14 }}>
-        <strong>Privacidade:</strong> este relatório roda localmente. A integração de IA externa só acontece se você configurar um proxy e pedir explicitamente uma leitura enriquecida.
+        <strong>Privacidade:</strong> este relatório roda localmente no seu navegador. O assistente de IA só recebe um resumo quando você envia uma mensagem.
       </div>
     </div>
   );

@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Send, Sparkles, Trash2 } from 'lucide-react';
-import { DEFAULT_GROK_PROXY_URL } from '../config';
+import { AI_ENDPOINT } from '../config';
 import { dateKey, now } from '../core';
 import { db } from '../db';
 import { AI_ACTION_PROTOCOL, applyAiActions, parseAiResponse } from '../lib/aiActions';
-import { getSetting } from '../repo';
-import { GROK_BRAIN } from '../seed';
 import { useUi } from '../store';
 import { Button, Card, EmptyState, PageHeader } from '../ui';
 
@@ -16,10 +14,7 @@ export default function AiPage() {
   const notify = useUi((s) => s.notify);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [messages, setMessages] = useState<ChatMsg[]>(() => [{ role: 'system', content: 'Assistente de IA com Brain personalizável. O provedor gratuito (Groq) é usado por padrão; sua mensagem e um resumo limitado do workspace só são enviados quando você pressiona Enviar. Nenhuma chave fica no navegador.', at: Date.now() }]);
-  const [proxyUrl, setProxyUrl] = useState(DEFAULT_GROK_PROXY_URL);
-  const [provider, setProvider] = useState<'xai' | 'groq' | 'openai' | null>(null);
-  const [brain, setBrain] = useState(GROK_BRAIN);
+  const [messages, setMessages] = useState<ChatMsg[]>(() => [{ role: 'system', content: 'Assistente pronto. Sua mensagem e um resumo do workspace só são enviados quando você pressiona Enviar. Nenhuma credencial fica no navegador.', at: Date.now() }]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const tasks = useLiveQuery(() => db.tasks.filter((t) => t.deletedAt === null).toArray(), [], []);
   const projects = useLiveQuery(() => db.projects.filter((p) => p.deletedAt === null).toArray(), [], []);
@@ -33,10 +28,6 @@ export default function AiPage() {
   const pages = useLiveQuery(() => db.pages.filter((p) => p.deletedAt === null && p.archivedAt === null).toArray(), [], []);
   const report = useLiveQuery(() => db.reports.orderBy('generatedAt').reverse().limit(1).first(), [], undefined);
 
-  useEffect(() => {
-    getSetting<string>('aiProxyUrl', DEFAULT_GROK_PROXY_URL).then((value) => setProxyUrl(value || DEFAULT_GROK_PROXY_URL)).catch(() => undefined);
-    getSetting<string>('aiBrain', GROK_BRAIN).then(setBrain).catch(() => undefined);
-  }, []);
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [messages]);
 
 
@@ -48,9 +39,6 @@ export default function AiPage() {
     setInput('');
     setBusy(true);
     try {
-      if (!proxyUrl.trim()) {
-        throw new Error('Falta configurar a URL do proxy de IA em Configurações > IA. A chave permanece somente no Worker.');
-      }
       const openTasks = (tasks ?? []).filter((task) => !['done', 'cancelled'].includes(task.status));
       const activeProjects = (projects ?? []).filter((project) => project.status === 'active');
       const upcomingEvents = (events ?? [])
@@ -75,8 +63,8 @@ export default function AiPage() {
         pages: (pages ?? []).slice(0, 12).map((page) => ({ title: page.title, kind: page.kind })),
         latestWeeklyReport: report ? { period: report.periodId, narrative: report.narrative, findings: report.findings.slice(0, 8) } : null,
       };
-      const system = `${brain.trim()}\n\n${AI_ACTION_PROTOCOL}`;
-      const res = await fetch(proxyUrl.trim(), {
+      const system = AI_ACTION_PROTOCOL;
+      const res = await fetch(AI_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -89,14 +77,11 @@ export default function AiPage() {
           context,
         }),
       });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => '');
-        throw new Error(`Proxy respondeu ${res.status}${detail ? `: ${detail.slice(0, 220)}` : ''}`);
-      }
-      const data = await res.json() as any;
-      const answer = data?.text ?? data?.message ?? data?.content ?? data?.choices?.[0]?.message?.content ?? data?.output_text;
-      if (typeof answer !== 'string' || !answer.trim()) throw new Error('O Worker retornou uma resposta vazia ou em formato desconhecido.');
-      setProvider(data?.provider === 'xai' ? 'xai' : data?.provider === 'groq' ? 'groq' : data?.provider === 'openai' ? 'openai' : null);
+      if (!res.ok) throw new Error('unavailable');
+      const data = await res.json() as unknown;
+      const record = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+      const answer = record.text ?? record.message ?? record.content;
+      if (typeof answer !== 'string' || !answer.trim()) throw new Error('unavailable');
 
       const parsed = parseAiResponse(answer);
       const results = parsed.actions.length
@@ -120,8 +105,8 @@ export default function AiPage() {
       }
 
       setMessages((m) => [...m, { role: 'assistant', content: parts.join('\n'), at: now() }]);
-    } catch (err) {
-      setMessages((m) => [...m, { role: 'assistant', content: `Não consegui usar a IA externa: ${err instanceof Error ? err.message : 'erro desconhecido'}. Verifique a URL e a configuração do Worker.`, at: now() }]);
+    } catch {
+      setMessages((m) => [...m, { role: 'assistant', content: 'Não consegui falar com o assistente agora. Tente novamente em instantes.', at: now() }]);
     } finally {
       setBusy(false);
     }
@@ -134,19 +119,11 @@ export default function AiPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Sistema" title="Assistente de IA" subtitle="Provedor gratuito por padrão. O Brain define como a IA age; pedidos de mudança são validados e aplicados no workspace local. Exclusões pedem confirmação. O segredo fica no Worker." actions={<Button variant="ghost" icon={<Trash2 size={14} />} onClick={clear}>Limpar</Button>} dataTour="ai" />
+      <PageHeader eyebrow="Sistema" title="Assistente de IA" subtitle="Seu copiloto para organizar, priorizar e executar. Pedidos de mudança são validados e aplicados no workspace local; exclusões pedem confirmação." actions={<Button variant="ghost" icon={<Trash2 size={14} />} onClick={clear}>Limpar</Button>} dataTour="ai" />
 
       <div className="ai-note" style={{ marginBottom: 14 }}>
         <Sparkles size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-        {provider === 'groq'
-          ? 'IA gratuita ativa (Groq). Sem cobrança da xAI; respeite os limites do plano gratuito do Groq.'
-          : provider === 'xai'
-            ? 'Grok ativo pelo Worker seguro. A chave permanece no servidor.'
-            : provider === 'openai'
-              ? 'IA ativa via OpenAI pelo Worker seguro. A chave permanece no servidor.'
-              : proxyUrl.trim()
-                ? `Proxy de IA conectado: ${proxyUrl.trim()}. O provedor é escolhido no Worker.`
-                : 'Proxy de IA não configurado. Abra Configurações > IA.'}
+        Assistente sob demanda. Nada é enviado até você escrever e pressionar Enviar.
       </div>
 
       <Card className="chat">

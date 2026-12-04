@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
-import { DEFAULT_GROK_PROXY_URL } from '../config';
 import { downloadText, now } from '../core';
 import { db } from '../db';
 import { getSetting, setSetting } from '../repo';
-import { AI_BRAIN_VERSION, GROK_BRAIN, startTourDemo } from '../seed';
+import { startTourDemo } from '../seed';
 import { useUi } from '../store';
 import { Button, Card, Field, Input, PageHeader, Toggle } from '../ui';
 
@@ -24,8 +23,6 @@ export default function SettingsPage() {
   const tab: Tab = tabs.some((item) => item.id === requestedTab) ? requestedTab as Tab : 'workspace';
   const setTab = (next: Tab) => setSearchParams(next === 'workspace' ? {} : { tab: next }, { replace: true });
   const [workspaceName, setWorkspaceName] = useState('Meu Personal OS');
-  const [proxyUrl, setProxyUrl] = useState(DEFAULT_GROK_PROXY_URL);
-  const [aiBrain, setAiBrain] = useState('');
   const [observerEnabled, setObserverEnabled] = useState(true);
   const [reportsEnabled, setReportsEnabled] = useState(true);
   const [lastBackupAt, setLastBackupAt] = useState(0);
@@ -33,8 +30,6 @@ export default function SettingsPage() {
 
   useEffect(() => {
     getSetting<string>('workspaceName', 'Meu Personal OS').then(setWorkspaceName).catch(() => undefined);
-    getSetting<string>('aiProxyUrl', DEFAULT_GROK_PROXY_URL).then((value) => setProxyUrl(value || DEFAULT_GROK_PROXY_URL)).catch(() => undefined);
-    getSetting<string>('aiBrain', GROK_BRAIN).then((value) => setAiBrain(value || GROK_BRAIN)).catch(() => undefined);
     getSetting<boolean>('observerEnabled', true).then(setObserverEnabled).catch(() => undefined);
     getSetting<boolean>('reportsEnabled', true).then(setReportsEnabled).catch(() => undefined);
     getSetting<number>('lastBackupAt', 0).then(setLastBackupAt).catch(() => undefined);
@@ -47,14 +42,6 @@ export default function SettingsPage() {
     notify('Workspace salvo.', 'success');
   }
 
-  async function saveAi() {
-    await setSetting('aiProxyUrl', proxyUrl.trim());
-    await setSetting('aiProvider', 'auto');
-    await setSetting('aiBrain', aiBrain.trim() || GROK_BRAIN);
-    await setSetting('aiBrainVersion', AI_BRAIN_VERSION);
-    notify('Configurações de IA salvas.', 'success');
-  }
-
   async function saveFlags() {
     await setSetting('observerEnabled', observerEnabled);
     await setSetting('reportsEnabled', reportsEnabled);
@@ -63,8 +50,14 @@ export default function SettingsPage() {
 
   async function exportBackup() {
     const tables = ['workspaces','areas','pages','blocks','tasks','projects','goals','habits','habitEntries','events','financeAccounts','financeCategories','financeTransactions','budgets','studySubjects','studySessions','focusSessions','tags','entityTags','entityLinks','files','databases','dbRecords','templates','automations','settings','usageEvents','reports','recommendations','aiConversations','aiMessages','notifications','lifeEvents','changeLog'] as const;
+    const privateSettings = new Set(['aiBrain', 'aiBrainVersion', 'aiProxyUrl', 'aiProvider']);
     const data: Record<string, unknown[]> = {};
-    for (const t of tables) data[t] = await (db as any)[t].toArray();
+    for (const t of tables) {
+      const rows = await (db as any)[t].toArray();
+      data[t] = t === 'settings'
+        ? rows.filter((row: { key?: string }) => !privateSettings.has(String(row.key)))
+        : rows;
+    }
     const payload = { format: 'personal-os-backup-v1', exportedAt: new Date().toISOString(), data };
     downloadText(`personal-os-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
     const ts = now();
@@ -80,11 +73,15 @@ export default function SettingsPage() {
       if (parsed.format !== 'personal-os-backup-v1' || !parsed.data) throw new Error('Formato inválido.');
       if (!window.confirm('Importar vai substituir os dados locais atuais. Continuar?')) return;
       const tables = Object.keys(parsed.data);
+      const privateSettings = new Set(['aiBrain', 'aiBrainVersion', 'aiProxyUrl', 'aiProvider']);
       await db.transaction('rw', db.tables, async () => {
         for (const t of db.tables) await t.clear();
         for (const name of tables) {
           const table = (db as any)[name];
-          const rows = parsed.data?.[name];
+          let rows = parsed.data?.[name];
+          if (name === 'settings' && Array.isArray(rows)) {
+            rows = rows.filter((row) => !privateSettings.has(String((row as { key?: unknown }).key)));
+          }
           if (table && Array.isArray(rows) && rows.length > 0) await table.bulkPut(rows);
         }
       });
@@ -135,17 +132,10 @@ export default function SettingsPage() {
           {tab === 'ai' && (
             <Card className="settings-card">
               <h2>Assistente de IA</h2>
-              <p className="tiny">O provedor <strong>gratuito</strong> (Groq) vem ativado por padrão. Grok/xAI é opcional e pago; se você cadastrar <code>GROK_API_KEY</code> no Worker, ele passa a ser preferido automaticamente. Nenhuma chave fica no frontend. O app envia somente a mensagem e um resumo contextual limitado quando você pressiona Enviar.</p>
-              <Field label="URL do proxy de IA" hint="Endpoint do proxy seguro. O Worker escolhe o provedor e injeta a chave no servidor.">
-                <Input value={proxyUrl} onChange={(e) => setProxyUrl(e.target.value)} placeholder="https://seu-worker.exemplo.workers.dev" />
-              </Field>
-              <Field label="Brain do assistente (instruções do sistema)" hint="Define como a IA deve agir dentro do Personal OS. Enviado como system/instrução ao proxy. O protocolo técnico de ações é anexado automaticamente.">
-                <textarea className="input textarea" style={{ minHeight: 180 }} value={aiBrain} onChange={(e) => setAiBrain(e.target.value)} />
-              </Field>
-              <div className="ai-note">Contrato do Worker: recebe <code>{`{ prompt, context, system, messages }`}</code> e responde <code>{`{ text, provider }`}</code> (ou formato OpenAI-compatible). Nunca exponha chaves no cliente. A IA pode propor ações; a aplicação valida antes de alterar o IndexedDB e pede confirmação em exclusões.</div>
-              <div className="row">
-                <Button variant="ghost" icon={<RotateCcw size={14} />} onClick={() => { setAiBrain(GROK_BRAIN); notify('Brain padrão restaurado no editor. Salve para aplicar.', 'info'); }}>Restaurar Brain padrão</Button>
-                <Button variant="primary" icon={<Save size={14} />} onClick={saveAi}>Salvar IA</Button>
+              <p className="tiny">O assistente é opcional e funciona sob demanda. Quando você envia uma mensagem, apenas o texto e um resumo do workspace são processados; nada é enviado antes disso e nenhuma credencial fica no app.</p>
+              <div className="ai-note">As alterações pedidas à IA são validadas localmente antes de tocar nos seus dados. Exclusões sempre pedem confirmação. Você pode continuar usando todo o Personal OS sem a IA.</div>
+              <div className="setting-row">
+                <div><h3>Privacidade</h3><p>Conversas não são salvas em servidor. Seus dados continuam no IndexedDB deste navegador.</p></div>
               </div>
             </Card>
           )}
@@ -178,7 +168,7 @@ export default function SettingsPage() {
               <p className="muted">Personal OS é um workspace pessoal local-first. Ele roda no navegador, salva no IndexedDB e pode ser publicado como site estático.</p>
               <div className="setting-row"><div><h3>Versão</h3><p>1.0.0</p></div></div>
               <div className="setting-row"><div><h3>Armazenamento</h3><p>IndexedDB (Dexie). Sem servidor obrigatório. Sem conta.</p></div></div>
-              <div className="setting-row"><div><h3>Limitações honestas</h3><p>GitHub Pages é estático: sem sync em background, sem push com app fechado, sem segredos server-side no frontend. IA externa exige proxy.</p></div></div>
+              <div className="setting-row"><div><h3>Funcionamento</h3><p>Este app funciona local-first. A IA é opcional e só processa o que você envia; o restante continua disponível sem conexão.</p></div></div>
               <div className="row"><Button variant="secondary" icon={<RotateCcw size={14} />} onClick={() => { localStorage.clear(); notify('Cache local do navegador limpo (IndexedDB preservado).', 'success'); }}>Limpar cache local</Button></div>
             </Card>
           )}

@@ -114,7 +114,7 @@ const tourSteps: TourStep[] = [
   { to: '/knowledge', selector: '[data-tour="knowledge"]', title: 'Conhecimento', body: 'Busque em páginas, tarefas, projetos e metas a partir de um só lugar.', placement: 'bottom' },
   { to: '/areas', selector: '[data-tour="areas"]', title: 'Áreas', body: 'Crie seus próprios contextos e vincule páginas, projetos, metas, tarefas e hábitos. O workspace começa sem áreas predefinidas.', placement: 'bottom' },
   { to: '/intelligence', selector: '[data-tour="intelligence"]', title: 'Inteligência', body: 'Relatórios semanais locais, achados e recomendações baseados no seu uso — com privacidade.', placement: 'bottom' },
-  { to: '/ai', selector: '[data-tour="ai"]', title: 'Assistente IA', body: 'A IA gratuita (Groq) vem ativada por padrão. O Brain orienta como analisar e trabalhar; alterações pedidas por você são validadas e aplicadas no workspace, e exclusões pedem confirmação. Grok/xAI é opcional e pago.', placement: 'bottom' },
+  { to: '/ai', selector: '[data-tour="ai"]', title: 'Assistente IA', body: 'Converse com o assistente para organizar, priorizar e executar. Pedidos de mudança são validados antes de serem aplicados no workspace, e exclusões pedem confirmação.', placement: 'bottom' },
   { to: '/settings', selector: '[data-tour="settings"]', title: 'Configurações', body: 'Backup/import, reset, observador, relatórios e integrações. Seus dados ficam neste dispositivo.', placement: 'bottom' },
 ];
 

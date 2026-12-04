@@ -1,13 +1,12 @@
-name = "personal-agent-dashboard-ai"
+﻿name = "personal-os-assistant"
 main = "index.ts"
 compatibility_date = "2026-11-30"
 workers_dev = true
 
 [vars]
-GROK_MODEL = "grok-4.7"
-GROQ_MODEL = "openai/gpt-oss-20b"
 ALLOWED_ORIGINS = "https://hattznsfw.github.io,http://127.0.0.1:5173,http://localhost:5173"
 
 # Secrets (set with wrangler secret put --config wrangler.toml):
-# - GROK_API_KEY: activates xAI Grok. Without it, the Worker falls back to GROQ_API_KEY.
-# - GROQ_API_KEY: already configured on this Worker; used as a temporary fallback.
+# - GROQ_API_KEY (optional provider)
+# - GROK_API_KEY (optional provider)
+# - OPENAI_API_KEY (optional provider)
