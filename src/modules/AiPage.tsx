@@ -1,8 +1,8 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, Eye, MessageSquarePlus, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { AI_ENDPOINT } from '../config';
-import { dateKey, now, uid } from '../core';
+import { dateKey, now } from '../core';
 import { db } from '../db';
 import { AI_ACTION_PROTOCOL, applyAiActions, describeAiAction, parseAiResponse, type AiAction } from '../lib/aiActions';
 import { createEntity, softDelete } from '../repo';
@@ -26,9 +26,13 @@ export default function AiPage() {
     return rows.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 20);
   }, [], []);
   const dbMessages = useLiveQuery(
-    () => conversationId ? db.aiMessages.where('conversationId').equals(conversationId).filter((m) => m.deletedAt === null).sortBy('createdAt') : Promise.resolve([]),
+    async () => {
+      if (!conversationId) return [] as import('../db').AiMessage[];
+      const rows = await db.aiMessages.where('conversationId').equals(conversationId).filter((m) => m.deletedAt === null).toArray();
+      return rows.sort((a, b) => a.createdAt - b.createdAt);
+    },
     [conversationId],
-    [],
+    [] as import('../db').AiMessage[],
   );
 
   const tasks = useLiveQuery(() => db.tasks.filter((t) => t.deletedAt === null).toArray(), [], []);
@@ -195,7 +199,7 @@ export default function AiPage() {
       />
 
       <div className="ai-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,220px) minmax(0,1fr)', gap: 12 }}>
-        <Card style={{ padding: 12, maxHeight: 'calc(100vh - 260px)', overflow: 'auto' }}>
+        <div className="card" style={{ padding: 12, maxHeight: 'calc(100vh - 260px)', overflow: 'auto' }}>
           <div className="eyebrow" style={{ marginBottom: 8 }}>Conversas</div>
           <div style={{ display: 'grid', gap: 6 }}>
             <button className={`btn btn-ghost btn-sm ${!conversationId ? 'active' : ''}`} style={{ justifyContent: 'flex-start' }} onClick={() => void newConversation()}>Nova conversa</button>
@@ -206,7 +210,7 @@ export default function AiPage() {
               </div>
             ))}
           </div>
-        </Card>
+        </div>
 
         <div>
           <div className="ai-note" style={{ marginBottom: 14 }}>
