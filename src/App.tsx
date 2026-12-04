@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -128,8 +128,10 @@ function Tour() {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { if (open) { setStep(0); setReady(false); } }, [open]);
+  useEffect(() => { if (open) { setStep(0); setReady(false); setMissing(false); } }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -143,25 +145,86 @@ function Tour() {
     if (!s) return;
     let frame = 0;
     let tries = 0;
+    let settled = false;
+
+    const updateRect = () => {
+      const el = document.querySelector(s.selector) as HTMLElement | null;
+      if (!el) return false;
+      const style = window.getComputedStyle(el);
+      const visible = style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0;
+      if (!visible) return false;
+      setRect(el.getBoundingClientRect());
+      setMissing(false);
+      setReady(true);
+      return true;
+    };
+
     const measure = () => {
-      const el = document.querySelector(s.selector);
+      const el = document.querySelector(s.selector) as HTMLElement | null;
       if (el) {
-        const r = el.getBoundingClientRect();
-        setRect(r);
-        setReady(true);
-        return;
+        const style = window.getComputedStyle(el);
+        const visible = style.display !== 'none' && style.visibility !== 'hidden';
+        if (visible) {
+          if (!settled) {
+            el.scrollIntoView({ block: 'center', inline: 'nearest' });
+            settled = true;
+          }
+          if (updateRect()) return;
+        }
       }
       tries += 1;
-      if (tries < 40) frame = window.requestAnimationFrame(measure);
-      else { setRect(null); setReady(true); }
+      if (tries < 60) frame = window.requestAnimationFrame(measure);
+      else { setRect(null); setMissing(true); setReady(true); }
     };
+
     setReady(false);
+    setMissing(false);
     frame = window.requestAnimationFrame(measure);
-    const onResize = () => { const el = document.querySelector(s.selector); if (el) setRect(el.getBoundingClientRect()); };
-    window.addEventListener('resize', onResize);
-    window.addEventListener('scroll', onResize, true);
-    return () => { window.cancelAnimationFrame(frame); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onResize, true); };
+
+    const onLayout = () => { updateRect(); };
+    window.addEventListener('resize', onLayout);
+    window.addEventListener('orientationchange', onLayout);
+    window.addEventListener('scroll', onLayout, true);
+    window.visualViewport?.addEventListener('resize', onLayout);
+    window.visualViewport?.addEventListener('scroll', onLayout);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', onLayout);
+      window.removeEventListener('orientationchange', onLayout);
+      window.removeEventListener('scroll', onLayout, true);
+      window.visualViewport?.removeEventListener('resize', onLayout);
+      window.visualViewport?.removeEventListener('scroll', onLayout);
+    };
   }, [open, step, location.pathname]);
+
+  useEffect(() => {
+    if (!open || !ready) return;
+    const id = window.requestAnimationFrame(() => {
+      const focusable = cardRef.current?.querySelector<HTMLElement>('button:not([disabled])');
+      focusable?.focus();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [open, ready, step]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); void finish(false); }
+      if (e.key === 'ArrowRight' && !busy) { e.preventDefault(); setStep((s) => Math.min(tourSteps.length - 1, s + 1)); }
+      if (e.key === 'ArrowLeft' && !busy) { e.preventDefault(); setStep((s) => Math.max(0, s - 1)); }
+      if (e.key === 'Tab' && cardRef.current) {
+        const focusable = Array.from(cardRef.current.querySelectorAll<HTMLElement>('button:not([disabled])'));
+        if (focusable.length === 0) return;
+        const first = focusable[0] as HTMLElement;
+        const lastEl = focusable[focusable.length - 1] as HTMLElement;
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+        else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, busy]);
 
   if (!open) return null;
   const current = tourSteps[step];
@@ -175,9 +238,9 @@ function Tour() {
       await finishTourDemo();
       close();
       navigate('/');
-      notify(completed ? 'Tour concluído. Dados demonstrativos removidos e workspace anterior restaurado.' : 'Tour encerrado. Dados demonstrativos removidos e workspace anterior restaurado.', 'success');
+      notify(completed ? 'Tour concluído. Exemplos removidos e workspace restaurado.' : 'Tour encerrado. Exemplos removidos e workspace restaurado.', 'success');
     } catch {
-      notify('Não foi possível restaurar o workspace limpo.', 'error');
+      notify('Não foi possível restaurar o workspace. Tente novamente.', 'error');
     } finally {
       setBusy(false);
     }
@@ -187,52 +250,55 @@ function Tour() {
   const spotlight = rect ? {
     top: Math.max(8, rect.top - pad),
     left: Math.max(8, rect.left - pad),
-    width: rect.width + pad * 2,
-    height: rect.height + pad * 2,
+    width: Math.min(window.innerWidth - 16, rect.width + pad * 2),
+    height: Math.min(window.innerHeight - 16, rect.height + pad * 2),
   } : null;
 
   const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const cardW = Math.min(380, vw - 24);
-  let cardTop = vh - 220;
-  let cardLeft = vw - cardW - 20;
-  if (spotlight) {
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const cardW = Math.min(392, vw - 24);
+  const cardH = 280;
+  let cardTop = vh - cardH - 16;
+  let cardLeft = vw - cardW - 16;
+
+  if (spotlight && vw >= 760) {
     const place = current.placement ?? 'bottom';
-    if (place === 'right') {
-      cardLeft = Math.min(vw - cardW - 12, spotlight.left + spotlight.width + 16);
-      cardTop = Math.max(12, Math.min(vh - 260, spotlight.top));
-      if (cardLeft + cardW > vw - 12) { cardLeft = Math.max(12, spotlight.left); cardTop = Math.min(vh - 260, spotlight.top + spotlight.height + 14); }
-    } else if (place === 'left') {
-      cardLeft = Math.max(12, spotlight.left - cardW - 16);
-      cardTop = Math.max(12, Math.min(vh - 260, spotlight.top));
-    } else if (place === 'top') {
-      cardLeft = Math.max(12, Math.min(vw - cardW - 12, spotlight.left));
-      cardTop = Math.max(12, spotlight.top - 230);
-    } else {
-      cardLeft = Math.max(12, Math.min(vw - cardW - 12, spotlight.left));
-      cardTop = Math.min(vh - 260, spotlight.top + spotlight.height + 14);
-      if (cardTop + 240 > vh) cardTop = Math.max(12, spotlight.top - 230);
+    if (place === 'right') { cardLeft = spotlight.left + spotlight.width + 16; cardTop = spotlight.top; }
+    else if (place === 'left') { cardLeft = spotlight.left - cardW - 16; cardTop = spotlight.top; }
+    else if (place === 'top') { cardLeft = spotlight.left; cardTop = spotlight.top - cardH - 16; }
+    else { cardLeft = spotlight.left; cardTop = spotlight.top + spotlight.height + 16; }
+    if (cardLeft + cardW > vw - 12) cardLeft = vw - cardW - 12;
+    if (cardLeft < 12) cardLeft = 12;
+    if (cardTop + cardH > vh - 12) cardTop = vh - cardH - 12;
+    if (cardTop < 12) cardTop = 12;
+    const overlaps = !(cardLeft + cardW < spotlight.left || cardLeft > spotlight.left + spotlight.width || cardTop + cardH < spotlight.top || cardTop > spotlight.top + spotlight.height);
+    if (overlaps) {
+      cardTop = Math.max(12, spotlight.top - cardH - 16);
+      if (cardTop < 12 || cardTop + cardH > vh - 12) cardTop = Math.min(vh - cardH - 12, spotlight.top + spotlight.height + 16);
     }
+  } else {
+    cardLeft = 12;
+    cardTop = Math.max(12, vh - cardH - 12);
   }
-  if (vw < 700) { cardLeft = 12; cardTop = vh - 250; }
 
   return (
     <div className="tour-layer" aria-live="polite">
       <div className="tour-mask" onClick={() => void finish(false)} />
       {spotlight && <div className={cx('tour-spotlight', ready && 'ready')} style={{ top: spotlight.top, left: spotlight.left, width: spotlight.width, height: spotlight.height }} />}
-      <div className={cx('tour-card card', ready && 'ready')} style={{ top: cardTop, left: cardLeft, width: cardW }} role="dialog" aria-modal="true" aria-label="Tour do Personal OS">
+      <div ref={cardRef} className={cx('tour-card card', ready && 'ready')} style={{ top: cardTop, left: cardLeft, width: cardW }} role="dialog" aria-modal="true" aria-label="Tour do Personal OS">
         <div className="tour-progress"><span style={{ width: `${((step + 1) / tourSteps.length) * 100}%` }} /></div>
         <div className="tour-step-badge">Passo {step + 1}/{tourSteps.length}</div>
         <div className="eyebrow">Tour guiado</div>
-        <h2 className="tour-title">{current?.title}</h2>
-        <p className="tour-body">{current?.body}</p>
-        <p className="tiny" style={{ marginTop: 10 }}>Exemplos aparecem apenas durante o tour. Ao concluir ou pular, eles são removidos e seu workspace anterior é restaurado.</p>
+        <h2 className="tour-title">{current.title}</h2>
+        <p className="tour-body">{current.body}</p>
+        {missing && <p className="tiny" style={{ marginTop: 10, color: 'var(--text-2)' }}>Este destaque não está visível nesta tela. Você pode avançar ou ajustar a janela.</p>}
+        <p className="tiny" style={{ marginTop: 10 }}>Exemplos aparecem só durante o tour. Ao concluir ou pular, eles são removidos e seu workspace anterior é restaurado.</p>
         <div className="tour-actions">
           <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void finish(false)}>Pular</button>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-secondary btn-sm" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0 || busy}>Anterior</button>
             {last ? (
-              <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void finish(true)}>{busy ? 'Restaurando…' : 'Concluir'}</button>
+              <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void finish(true)}>{busy ? 'Restaurando...' : 'Concluir'}</button>
             ) : (
               <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => setStep((s) => Math.min(tourSteps.length - 1, s + 1))}>Próximo</button>
             )}
@@ -242,7 +308,6 @@ function Tour() {
     </div>
   );
 }
-
 function Palette() {
   const open = useUi((s) => s.paletteOpen);
   const setOpen = useUi((s) => s.setPalette);
