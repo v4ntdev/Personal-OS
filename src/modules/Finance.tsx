@@ -81,6 +81,16 @@ export default function Finance() {
     notify('Lançamento excluído.', 'success');
   }
 
+
+  async function removeAccount(a: FinanceAccount) {
+    const linked = (txs ?? []).filter((t) => t.accountId === a.id).length;
+    const msg = linked
+      ? `Excluir conta "${a.name}"? ${linked} lan?amento(s) ficar?o sem conta vinculada.`
+      : `Excluir conta "${a.name}"?`;
+    if (!window.confirm(msg)) return;
+    await softDelete(db.financeAccounts, a.id, 'financeAccount');
+    notify('Conta exclu?da.', 'success');
+  }
   async function saveAccount() {
     const name = accName.trim();
     if (!name) { notify('Informe o nome da conta.', 'error'); return; }
@@ -125,7 +135,7 @@ export default function Finance() {
             {(accounts ?? []).length === 0 ? <EmptyState title="Nenhuma conta" description="Crie uma conta para começar a registrar lançamentos." action={<Button size="sm" onClick={() => setAccOpen(true)}>Criar conta</Button>} /> : (
               <div className="list">{(accounts ?? []).map((a) => {
                 const bal = a.openingBalanceMinor + (txs ?? []).filter((t) => t.accountId === a.id).reduce((s, t) => s + (t.kind === 'income' ? t.amountMinor : -t.amountMinor), 0);
-                return <div className="list-row" key={a.id}><div className="row-main"><div className="row-title">{a.name}</div><div className="row-sub">{a.type}</div></div><strong className={cx('mono', bal >= 0 ? 'money-pos' : 'money-neg')}>{formatMinor(bal)}</strong></div>;
+                return <div className="list-row" key={a.id}><div className="row-main"><div className="row-title">{a.name}</div><div className="row-sub">{a.type}</div></div><strong className={cx('mono', bal >= 0 ? 'money-pos' : 'money-neg')}>{formatMinor(bal)}</strong><button className="icon-btn" aria-label={`Excluir conta ${a.name}`} title="Excluir conta" onClick={() => void removeAccount(a)}><Trash2 size={14} /></button></div>;
               })}</div>
             )}
           </Card>
