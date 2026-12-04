@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 
 type ToastTone = 'info' | 'success' | 'error';
 
@@ -6,6 +6,8 @@ interface ToastItem {
   id: number;
   message: string;
   tone: ToastTone;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 interface UiState {
