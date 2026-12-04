@@ -29,10 +29,11 @@ export default function Finance() {
   }, [], [] as FinanceTransaction[]);
 
   const totals = useMemo(() => {
-    const income = (txs ?? []).filter((t) => t.kind === 'income').reduce((s, t) => s + t.amountMinor, 0);
+    const txIncome = (txs ?? []).filter((t) => t.kind === 'income').reduce((s, t) => s + t.amountMinor, 0);
     const expense = (txs ?? []).filter((t) => t.kind === 'expense').reduce((s, t) => s + t.amountMinor, 0);
     const opening = (accounts ?? []).reduce((s, a) => s + a.openingBalanceMinor, 0);
-    return { income, expense, balance: opening + income - expense };
+    const income = txIncome + opening;
+    return { income, expense, balance: income - expense };
   }, [txs, accounts]);
 
   const byCategory = useMemo(() => {
@@ -113,7 +114,7 @@ export default function Finance() {
 
       <div className="finance-summary" style={{ marginBottom: 14 }}>
         <Card className="stat-card stat-green"><div className="stat-top"><span className="stat-label">Saldo estimado</span></div><strong className="stat-value">{formatMinor(totals.balance)}</strong><span className="stat-hint">abertura + entradas - saídas</span></Card>
-        <Card className="stat-card stat-blue"><div className="stat-top"><span className="stat-label">Entradas</span></div><strong className="stat-value">{formatMinor(totals.income)}</strong><span className="stat-hint">total registrado</span></Card>
+        <Card className="stat-card stat-blue"><div className="stat-top"><span className="stat-label">Entradas</span></div><strong className="stat-value">{formatMinor(totals.income)}</strong><span className="stat-hint">inclui saldos iniciais</span></Card>
         <Card className="stat-card stat-amber"><div className="stat-top"><span className="stat-label">Saídas</span></div><strong className="stat-value">{formatMinor(totals.expense)}</strong><span className="stat-hint">total registrado</span></Card>
       </div>
 

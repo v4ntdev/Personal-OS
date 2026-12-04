@@ -60,6 +60,7 @@ body::before {
     radial-gradient(700px 500px at 88% 4%, rgba(126, 176, 230, 0.035), transparent 60%),
     radial-gradient(600px 400px at 50% 110%, rgba(255,255,255,0.02), transparent 60%);
   animation: ambientShift 18s ease-in-out infinite alternate;
+  will-change: transform;
 }
 @keyframes ambientShift { 0% { transform: translate3d(0,0,0) scale(1); } 100% { transform: translate3d(0,-12px,0) scale(1.02); } }
 #root { position: relative; z-index: 1; }
@@ -92,9 +93,10 @@ a:hover { text-decoration: underline; }
 @keyframes barGrow { from { transform: scaleY(0); opacity: .5; } to { transform: scaleY(1); opacity: 1; } }
 @keyframes countUp { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
 @keyframes sheen { 0% { transform: translateX(-120%) skewX(-15deg); } 100% { transform: translateX(220%) skewX(-15deg); } }
-.page-enter { animation: pageEnter 420ms var(--ease-out) both; }
-@keyframes pageEnter { from { opacity: 0; transform: translateY(14px) scale(0.995); filter: blur(2px); } to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
-.content > * { animation: fadeSlideUp 420ms var(--ease-out) both; }
+.page-enter { animation: pageEnter 360ms var(--ease-out) both; }
+@keyframes pageEnter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.content > .page-enter { animation: pageEnter 360ms var(--ease-out) both; }
+.content > .page-loading { animation: fadeIn 200ms var(--ease) both; }
 .stat-grid > * { animation: popIn 460ms var(--ease-out) both; }
 .stat-grid > *:nth-child(1) { animation-delay: 0ms; }
 .stat-grid > *:nth-child(2) { animation-delay: 60ms; }
@@ -124,7 +126,7 @@ a:hover { text-decoration: underline; }
 .skel-block { height: 220px; margin-top: 4px; }
 @media (max-width: 800px) { .skel-grid { grid-template-columns: repeat(2,1fr); } }
 /* ---------- App shell ---------- */
-.app-shell { display: flex; min-height: 100vh; }
+.app-shell { display: flex; min-height: 100vh; overflow-x: clip; }
 .sidebar {
   width: var(--sidebar-w);
   flex: 0 0 var(--sidebar-w);
@@ -548,7 +550,7 @@ mark { background: rgba(217, 223, 231, 0.2); color: #fff; border-radius: 3px; pa
 
 /* ---------- Modal / toast / palette ---------- */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(4, 5, 8, 0.7); backdrop-filter: blur(8px); display: grid; place-items: center; padding: 20px; z-index: 1000; animation: backdropIn 260ms var(--ease) both; }
-@keyframes backdropIn { from { opacity:0; backdrop-filter: blur(0); } to { opacity:1; backdrop-filter: blur(8px); } }
+@keyframes backdropIn { from { opacity:0; } to { opacity:1; } }
 .modal { width: 100%; max-width: 520px; max-height: 90vh; overflow: auto; background: linear-gradient(180deg, #191c25, #111318); border: 1px solid var(--border-2); border-radius: var(--radius-lg); box-shadow: var(--shadow-3); animation: modalIn var(--dur-slow) var(--ease-out) both; }
 .modal-wide { max-width: 760px; }
 .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 20px 12px; }
