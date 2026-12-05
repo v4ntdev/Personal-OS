@@ -6,7 +6,7 @@ import { db } from '../db';
 import { getSetting, setSetting } from '../repo';
 import { ensureSeed, startTourDemo } from '../seed';
 import { useUi } from '../store';
-import { Button, Card, Field, Input, PageHeader, Toggle } from '../ui';
+import { Button, Card, Field, Input, PageHeader, Select, Toggle } from '../ui';
 
 const tabs = [
   { id: 'workspace', label: 'Workspace' },
@@ -26,6 +26,8 @@ export default function SettingsPage() {
   const [observerEnabled, setObserverEnabled] = useState(true);
   const [reportsEnabled, setReportsEnabled] = useState(true);
   const [lastBackupAt, setLastBackupAt] = useState(0);
+  const [theme, setTheme] = useState<'dark' | 'light' | 'midnight'>('dark');
+  const [font, setFont] = useState<'default' | 'system' | 'serif' | 'mono'>('default');
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -33,6 +35,8 @@ export default function SettingsPage() {
     getSetting<boolean>('observerEnabled', true).then(setObserverEnabled).catch(() => undefined);
     getSetting<boolean>('reportsEnabled', true).then(setReportsEnabled).catch(() => undefined);
     getSetting<number>('lastBackupAt', 0).then(setLastBackupAt).catch(() => undefined);
+    getSetting<string>('theme', 'dark').then((v) => { if (v === 'light' || v === 'midnight' || v === 'dark') setTheme(v); }).catch(() => undefined);
+    getSetting<string>('font', 'default').then((v) => { if (v === 'system' || v === 'serif' || v === 'mono' || v === 'default') setFont(v); }).catch(() => undefined);
   }, []);
 
   async function saveWorkspace() {
@@ -46,6 +50,20 @@ export default function SettingsPage() {
     await setSetting('observerEnabled', observerEnabled);
     await setSetting('reportsEnabled', reportsEnabled);
     notify('Preferências salvas.', 'success');
+  }
+
+  function applyAppearance(nextTheme = theme, nextFont = font) {
+    const root = document.documentElement;
+    if (nextTheme === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', nextTheme);
+    if (nextFont === 'default') root.removeAttribute('data-font'); else root.setAttribute('data-font', nextFont);
+    window.dispatchEvent(new CustomEvent('pos:appearance', { detail: { theme: nextTheme, font: nextFont } }));
+  }
+
+  async function saveAppearance() {
+    await setSetting('theme', theme);
+    await setSetting('font', font);
+    applyAppearance(theme, font);
+    notify('Aparência salva.', 'success');
   }
 
   async function exportBackup() {
@@ -114,6 +132,7 @@ export default function SettingsPage() {
 
         <div className="stack">
           {tab === 'workspace' && (
+            <>
             <Card className="settings-card">
               <h2>Workspace</h2>
               <Field label="Nome do workspace"><Input value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} /></Field>
@@ -131,6 +150,31 @@ export default function SettingsPage() {
               </div>
               <div className="row"><Button variant="primary" icon={<Save size={14} />} onClick={async () => { await saveWorkspace(); await saveFlags(); }}>Salvar</Button></div>
             </Card>
+
+            <Card className="settings-card">
+              <h2>Aparência</h2>
+              <p className="tiny">Personalize o visual do workspace neste navegador.</p>
+              <div className="form-row">
+                <Field label="Tema">
+                  <Select value={theme} onChange={(e) => { const v = e.target.value as typeof theme; setTheme(v); applyAppearance(v, font); }}>
+                    <option value="dark">Escuro (grafite)</option>
+                    <option value="light">Claro</option>
+                    <option value="midnight">Meia-noite</option>
+                  </Select>
+                </Field>
+                <Field label="Fonte">
+                  <Select value={font} onChange={(e) => { const v = e.target.value as typeof font; setFont(v); applyAppearance(theme, v); }}>
+                    <option value="default">Inter (padrão)</option>
+                    <option value="system">Sistema</option>
+                    <option value="serif">Serif</option>
+                    <option value="mono">Mono</option>
+                  </Select>
+                </Field>
+              </div>
+              <div className="ai-note">A mudança é aplicada na hora. Clique em salvar para manter a preferência.</div>
+              <div className="row"><Button variant="primary" icon={<Save size={14} />} onClick={saveAppearance}>Salvar aparência</Button></div>
+            </Card>
+            </>
           )}
 
           {tab === 'ai' && (

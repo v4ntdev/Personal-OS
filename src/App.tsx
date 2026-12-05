@@ -3,8 +3,8 @@ import { HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate 
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   BookOpen, Boxes, BarChart3, CalendarDays, CheckCircle2, ChevronRight, Command, FileText, Layers,
-  Goal, GraduationCap, LayoutDashboard, ListTodo, Menu, MessageSquare, Plus, Search, Settings, Target,
-  Wallet, X, Zap,
+  Goal, GraduationCap, Hexagon, LayoutDashboard, ListTodo, Menu, MessageSquare, Plus, Search, Settings, Target,
+  Wallet, X,
 } from 'lucide-react';
 import { cx, dateKey } from './core';
 import { db } from './db';
@@ -78,7 +78,7 @@ function Splash({ error }: { error?: string }) {
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
       <div style={{ textAlign: 'center', maxWidth: 440 }}>
         <div style={{ width: 46, height: 46, borderRadius: 13, background: 'linear-gradient(145deg,#8b7cf6,#5b4bd6)', display: 'grid', placeItems: 'center', margin: '0 auto 16px', color: '#fff' }}>
-          <Zap size={22} />
+          <Hexagon size={22} strokeWidth={1.8} />
         </div>
         <h1 style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em' }}>Personal OS</h1>
         <p style={{ color: 'var(--text-2)', fontSize: 13, marginTop: 6 }}>
@@ -420,6 +420,32 @@ function Shell() {
   }, []);
 
   useEffect(() => {
+    let alive = true;
+    const apply = (theme: string, font: string) => {
+      if (!alive) return;
+      const root = document.documentElement;
+      const t = ['light', 'midnight'].includes(theme) ? theme : 'dark';
+      const f = ['system', 'serif', 'mono'].includes(font) ? font : 'default';
+      if (t === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+      if (f === 'default') root.removeAttribute('data-font'); else root.setAttribute('data-font', f);
+    };
+    Promise.all([
+      getSetting<string>('theme', 'dark'),
+      getSetting<string>('font', 'default'),
+    ]).then(([theme, font]) => apply(theme, font)).catch(() => undefined);
+    const onPrefs = (e: Event) => {
+      const detail = (e as CustomEvent<{ theme?: string; font?: string }>).detail || {};
+      // re-read to stay consistent
+      Promise.all([
+        getSetting<string>('theme', detail.theme || 'dark'),
+        getSetting<string>('font', detail.font || 'default'),
+      ]).then(([theme, font]) => apply(theme, font)).catch(() => undefined);
+    };
+    window.addEventListener('pos:appearance', onPrefs as EventListener);
+    return () => { alive = false; window.removeEventListener('pos:appearance', onPrefs as EventListener); };
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -458,7 +484,7 @@ function Shell() {
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebar(false)} />}
       <aside className={cx('sidebar', sidebarOpen && 'open')} aria-label="Navegação principal" data-tour="sidebar">
         <div className="brand">
-          <div className="brand-mark"><Zap size={18} /></div>
+          <div className="brand-mark"><Hexagon size={18} strokeWidth={1.8} /></div>
           <div>
             <span className="brand-name">{workspace?.name ?? 'Personal OS'}</span>
             <span className="brand-sub">local-first</span>

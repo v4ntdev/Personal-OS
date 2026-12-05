@@ -40,6 +40,70 @@
   --dur-slow: 360ms;
 }
 
+:root[data-theme="light"] {
+  --bg-0: #f5f6f8;
+  --bg-1: #ffffff;
+  --bg-2: #f0f2f5;
+  --bg-3: #e8ebf0;
+  --bg-inset: #eef0f4;
+  --text-1: #1a1f28;
+  --text-2: #4e5868;
+  --text-3: #6f7a8a;
+  --border-1: #dde2ea;
+  --border-2: #c8d0da;
+  --accent: #2f3742;
+  --accent-2: #1a1f28;
+  --accent-soft: rgba(47, 55, 66, 0.06);
+  --accent-line: rgba(47, 55, 66, 0.18);
+  --green: #2f9e63;
+  --green-soft: rgba(47, 158, 99, 0.1);
+  --amber: #c48a1a;
+  --amber-soft: rgba(196, 138, 26, 0.1);
+  --red: #d95c5c;
+  --red-soft: rgba(217, 92, 92, 0.1);
+  --blue: #4a8fd4;
+  --blue-soft: rgba(74, 143, 212, 0.1);
+  --pink: #c76f8a;
+  --teal: #3ea89a;
+  --shadow-1: 0 1px 2px rgba(20, 24, 32, 0.06);
+  --shadow-2: 0 10px 28px rgba(20, 24, 32, 0.1);
+  --shadow-3: 0 24px 56px rgba(20, 24, 32, 0.14);
+}
+
+:root[data-theme="midnight"] {
+  --bg-0: #080a10;
+  --bg-1: #0e1118;
+  --bg-2: #141823;
+  --bg-3: #1b2230;
+  --bg-inset: #0b0e15;
+  --text-1: #eaf0fa;
+  --text-2: #9aa8be;
+  --text-3: #6f7d93;
+  --border-1: #1f2736;
+  --border-2: #2e3a4e;
+  --accent: #c9d8ee;
+  --accent-2: #edf3fb;
+  --accent-soft: rgba(140, 170, 220, 0.1);
+  --accent-line: rgba(140, 170, 220, 0.24);
+  --green: #6fcf97;
+  --green-soft: rgba(111, 207, 151, 0.12);
+  --amber: #e0b45a;
+  --amber-soft: rgba(224, 180, 90, 0.12);
+  --red: #eb7a7a;
+  --red-soft: rgba(235, 122, 122, 0.12);
+  --blue: #7eb0e6;
+  --blue-soft: rgba(126, 176, 230, 0.14);
+  --pink: #d890a8;
+  --teal: #74c7b8;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 10px 32px rgba(0, 0, 0, 0.48);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-font="system"] { --font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+:root[data-font="serif"] { --font: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Roman', serif; }
+:root[data-font="mono"] { --font: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', Consolas, monospace; }
+
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
 html { color-scheme: dark; }
