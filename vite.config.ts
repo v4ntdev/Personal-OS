@@ -2,7 +2,8 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 // VITE_BASE_PATH permite publicar em usuario.github.io/repo/ sem alterar código.
-const base = process.env.VITE_BASE_PATH || '/personal-os/';
+// Default matches the v4ntdev/Personal-OS GitHub Pages repo name (case-sensitive).
+const base = process.env.VITE_BASE_PATH || '/Personal-OS/';
 
 export default defineConfig({
   base,

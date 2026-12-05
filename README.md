@@ -47,7 +47,7 @@ npm.cmd run preview
 
 O app usa `HashRouter` e base configurável por `VITE_BASE_PATH`.
 
-- Base padrão: `/personal-os/`
+- Base padr?o: `/Personal-OS/` (ou defina `VITE_BASE_PATH` para outro repo)
 - Para outro repo: `VITE_BASE_PATH=/seu-repo/ npm.cmd run build`
 
 Publique o conteúdo de `dist/` na branch `gh-pages`.
