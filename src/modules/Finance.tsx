@@ -86,11 +86,11 @@ export default function Finance() {
   async function removeAccount(a: FinanceAccount) {
     const linked = (txs ?? []).filter((t) => t.accountId === a.id).length;
     const msg = linked
-      ? `Excluir conta "${a.name}"? ${linked} lan?amento(s) ficar?o sem conta vinculada.`
+      ? `Excluir conta "${a.name}"? ${linked} lançamento(s) ficarão sem conta vinculada.`
       : `Excluir conta "${a.name}"?`;
     if (!window.confirm(msg)) return;
     await softDelete(db.financeAccounts, a.id, 'financeAccount');
-    notify('Conta exclu?da.', 'success');
+    notify('Conta excluída.', 'success');
   }
   async function saveAccount() {
     const name = accName.trim();

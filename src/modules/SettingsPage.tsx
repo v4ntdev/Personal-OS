@@ -70,7 +70,7 @@ export default function SettingsPage() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as { format?: string; data?: Record<string, unknown[]> };
-      if (!parsed.data || typeof parsed.data !== 'object') throw new Error('Arquivo de backup inv?lido.');
+      if (!parsed.data || typeof parsed.data !== 'object') throw new Error('Arquivo de backup inválido.');
       const expected = ['workspaces','areas','pages','blocks','tasks','projects','goals','habits','habitEntries','events','financeAccounts','financeCategories','financeTransactions','budgets','studySubjects','studySessions','focusSessions','tags','entityTags','entityLinks','files','databases','dbRecords','templates','automations','settings','usageEvents','reports','recommendations','aiConversations','aiMessages','notifications','lifeEvents','changeLog'] as const;
       const present = expected.filter((name) => Array.isArray(parsed.data?.[name]));
       if (present.length === 0) throw new Error('Backup sem tabelas reconhecidas.');

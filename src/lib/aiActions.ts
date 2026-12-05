@@ -718,11 +718,11 @@ async function applyAction(action: AiAction, ask: (message: string) => boolean):
       const account = await requireAccount(action.account);
       const linked = await db.financeTransactions.filter((tx) => tx.deletedAt === null && tx.accountId === account.id).count();
       const msg = linked
-        ? `Excluir a conta "${account.name}"? ${linked} lan?amento(s) ficar?o sem conta vinculada.`
+        ? `Excluir a conta "${account.name}"? ${linked} lançamento(s) ficarão sem conta vinculada.`
         : `Excluir a conta "${account.name}"?`;
-      if (!ask(msg)) return 'Exclus?o da conta cancelada.';
+      if (!ask(msg)) return 'Exclusão da conta cancelada.';
       await softDelete(db.financeAccounts, account.id, 'financeAccount');
-      return `Conta exclu?da: ${account.name}.`;
+      return `Conta excluída: ${account.name}.`;
     }
 
     case 'habit.create': {

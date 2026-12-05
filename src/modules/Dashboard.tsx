@@ -141,7 +141,7 @@ export default function Dashboard() {
             <h2 className="hero-title">Poucas decisões boas, repetidas.</h2>
             <p className="hero-sub">Capture o que está solto, escolha o próximo passo e proteja um bloco de tempo para o que realmente move a semana.</p>
             <div className="hero-actions">
-              <Button variant="secondary" size="sm" onClick={() => navigate('/intelligence')}>Ver relat?rio semanal</Button>
+              <Button variant="secondary" size="sm" onClick={() => navigate('/intelligence')}>Ver relatório semanal</Button>
               <Button variant="secondary" size="sm" onClick={() => navigate('/pages')}>Abrir páginas</Button>
             </div>
             <div className="spotlight">

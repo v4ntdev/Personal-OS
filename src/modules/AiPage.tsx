@@ -193,7 +193,7 @@ export default function AiPage() {
       <PageHeader
         eyebrow="Sistema"
         title="Assistente"
-        subtitle="Pe?a resumos, organiza??o ou altera??es no workspace. Mudan?as s?o revisadas antes de aplicar."
+        subtitle="Peça resumos, organização ou alterações no workspace. Mudanças são revisadas antes de aplicar."
         actions={<div style={{ display: 'flex', gap: 8 }}><Button variant="ghost" icon={<MessageSquarePlus size={14} />} onClick={() => void newConversation()}>Nova</Button></div>}
         dataTour="ai"
       />
