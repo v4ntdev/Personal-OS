@@ -140,6 +140,14 @@ export default function Tasks() {
     notify('Tarefa movida para a lixeira.', 'success');
   }
 
+  async function clearCompleted() {
+    const done = tasks.filter((t) => t.status === 'done' || t.status === 'cancelled');
+    if (!done.length) { notify('Nenhuma tarefa concluída para limpar.', 'info'); return; }
+    if (!window.confirm(`Excluir ${done.length} tarefa(s) concluída(s)/cancelada(s)? Elas irão para a lixeira.`)) return;
+    for (const t of done) await softDelete(db.tasks, t.id, 'task');
+    notify(`${done.length} tarefa(s) movida(s) para a lixeira.`, 'success');
+  }
+
   const counts = {
     today: (tasks ?? []).filter((t) => !['done', 'cancelled'].includes(t.status) && (t.dueDateKey === today || t.status === 'doing')).length,
     all: (tasks ?? []).filter((t) => !['done', 'cancelled'].includes(t.status)).length,
@@ -153,7 +161,10 @@ export default function Tasks() {
         eyebrow="Executar"
         title="Tarefas"
         subtitle="Capture, priorize e conclua. A lista reflete o estado real, não uma intenção."
-        actions={<Button variant="primary" icon={<Plus size={15} />} onClick={openCreate}>Nova tarefa</Button>}
+        actions={<>
+          {tab === 'done' && tasks.some((x) => x.status === 'done' || x.status === 'cancelled') && <Button variant="ghost" icon={<Trash2 size={14} />} onClick={clearCompleted}>Limpar concluídas</Button>}
+          <Button variant="primary" icon={<Plus size={15} />} onClick={openCreate}>Nova tarefa</Button>
+        </>}
         dataTour="tasks"
       />
 

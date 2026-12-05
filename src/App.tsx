@@ -60,7 +60,7 @@ const nav = [
   {
     group: 'Sistema',
     items: [
-      { to: '/intelligence', label: 'Inteligência', icon: BarChart3 },
+      { to: '/intelligence', label: 'Insights', icon: BarChart3 },
       { to: '/ai', label: 'Assistente', icon: MessageSquare },
       { to: '/settings', label: 'Configurações', icon: Settings },
     ],
@@ -70,7 +70,7 @@ const nav = [
 const routeTitles: Record<string, string> = {
   '': 'Dashboard', pages: 'Páginas', databases: 'Databases', areas: 'Áreas', tasks: 'Tarefas', projects: 'Projetos',
   goals: 'Metas', habits: 'Hábitos', calendar: 'Calendário', finance: 'Finanças', studies: 'Estudos',
-  knowledge: 'Conhecimento', intelligence: 'Inteligência', ai: 'Assistente IA', settings: 'Configurações',
+  knowledge: 'Conhecimento', intelligence: 'Insights', ai: 'Assistente IA', settings: 'Configurações',
 };
 
 function Splash({ error }: { error?: string }) {
@@ -113,7 +113,7 @@ const tourSteps: TourStep[] = [
   { to: '/studies', selector: '[data-tour="studies"]', title: 'Estudos', body: 'Organize matérias, metas de minutos e sessões de estudo.', placement: 'bottom' },
   { to: '/knowledge', selector: '[data-tour="knowledge"]', title: 'Conhecimento', body: 'Busque em páginas, tarefas, projetos e metas a partir de um só lugar.', placement: 'bottom' },
   { to: '/areas', selector: '[data-tour="areas"]', title: 'Áreas', body: 'Crie seus próprios contextos e vincule páginas, projetos, metas, tarefas e hábitos. O workspace começa sem áreas predefinidas.', placement: 'bottom' },
-  { to: '/intelligence', selector: '[data-tour="intelligence"]', title: 'Inteligência', body: 'Relatórios semanais locais, achados e recomendações baseados no seu uso — com privacidade.', placement: 'bottom' },
+  { to: '/intelligence', selector: '[data-tour="intelligence"]', title: 'Insights', body: 'Relatórios semanais locais, achados e recomendações baseados no seu uso — com privacidade.', placement: 'bottom' },
   { to: '/ai', selector: '[data-tour="ai"]', title: 'Assistente IA', body: 'Converse com o assistente para organizar, priorizar e executar. Pedidos de mudança são validados antes de serem aplicados no workspace, e exclusões pedem confirmação.', placement: 'bottom' },
   { to: '/settings', selector: '[data-tour="settings"]', title: 'Configurações', body: 'Backup/import, reset, observador, relatórios e integrações. Seus dados ficam neste dispositivo.', placement: 'bottom' },
 ];
