@@ -32,7 +32,7 @@ export default function Intelligence() {
 
   return (
     <div>
-      <PageHeader eyebrow="Sistema" title="Insights" subtitle="Relatórios locais baseados nos seus dados. Evidência antes de sugestão." actions={<Button variant="secondary" icon={<RefreshCcw size={14} />} onClick={generate}>Gerar relat?rio</Button>} dataTour="intelligence" />
+      <PageHeader eyebrow="Sistema" title="Insights" subtitle="Relatórios locais baseados nos seus dados. Evidência antes de sugestão." actions={<Button variant="secondary" icon={<RefreshCcw size={14} />} onClick={generate}>Gerar relatório</Button>} dataTour="intelligence" />
 
       {!report ? (
         <Card><EmptyState icon="brain" title="Sem relatório ainda" description="Gere o primeiro relatório semanal. Ele usa apenas dados locais deste navegador." action={<Button variant="primary" onClick={generate}>Gerar agora</Button>} /></Card>
