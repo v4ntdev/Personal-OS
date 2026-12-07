@@ -81,3 +81,18 @@ export async function clearProjectReferences(projectId: string): Promise<number>
   }
   return tasks.length;
 }
+
+export async function clearFinanceCategoryReferences(categoryId: string): Promise<number> {
+  let count = 0;
+  const txs = await db.financeTransactions.filter((row) => row.categoryId === categoryId).toArray();
+  for (const row of txs) {
+    await updateEntity(db.financeTransactions, row.id, { categoryId: null }, 'financeTransaction');
+    count += 1;
+  }
+  const budgets = await db.budgets.filter((row) => row.categoryId === categoryId).toArray();
+  for (const row of budgets) {
+    await db.budgets.delete(row.id);
+    count += 1;
+  }
+  return count;
+}

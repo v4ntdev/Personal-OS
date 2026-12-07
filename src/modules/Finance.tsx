@@ -70,25 +70,21 @@ export default function Finance() {
     setOpen(false);
   }
   async function removeTx(t: FinanceTransaction) {
-    if (!window.confirm('Excluir lançamento "' + t.description + '"?')) return;
+    if (!window.confirm(`Excluir lançamento "${t.description}"?`)) return;
     await softDelete(db.financeTransactions, t.id, 'financeTransaction');
     setOpen(false);
     notify('Lançamento excluído.', 'success');
   }
 
-  async function remove(tx: FinanceTransaction) {
-    if (!window.confirm('Excluir este lançamento?')) return;
-    await softDelete(db.financeTransactions, tx.id, 'financeTransaction');
-    notify('Lançamento excluído.', 'success');
-  }
 
 
   async function removeAccount(a: FinanceAccount) {
     const linked = (txs ?? []).filter((t) => t.accountId === a.id).length;
-    const msg = linked
-      ? `Excluir conta "${a.name}"? ${linked} lançamento(s) ficarão sem conta vinculada.`
-      : `Excluir conta "${a.name}"?`;
-    if (!window.confirm(msg)) return;
+    if (linked > 0) {
+      notify(`Não é possível excluir "${a.name}" porque existem ${linked} lançamento(s) vinculados. Reatribua ou exclua os lançamentos primeiro.`, 'error');
+      return;
+    }
+    if (!window.confirm(`Excluir conta "${a.name}"?`)) return;
     await softDelete(db.financeAccounts, a.id, 'financeAccount');
     notify('Conta excluída.', 'success');
   }
@@ -156,7 +152,7 @@ export default function Finance() {
                     <td><Badge tone={t.kind === 'income' ? 'green' : 'neutral'}>{cat?.name ?? t.kind}</Badge></td>
                     <td className="tiny">{acc?.name ?? '—'}</td>
                     <td style={{ textAlign: 'right' }} className={cx('mono', t.kind === 'income' ? 'money-pos' : 'money-neg')}>{t.kind === 'income' ? '+' : '-'}{formatMinor(t.amountMinor)}</td>
-                    <td><button className="icon-btn" aria-label="Excluir lançamento" onClick={(e) => { e.stopPropagation(); remove(t); }}><Trash2 size={14} /></button></td>
+                    <td><button className="icon-btn" aria-label="Excluir lançamento" onClick={(e) => { e.stopPropagation(); removeTx(t); }}><Trash2 size={14} /></button></td>
                   </tr>
                 );
               })}

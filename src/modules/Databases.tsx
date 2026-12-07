@@ -53,6 +53,11 @@ export default function Databases() {
 
   async function saveRecord() {
     if (!selected) return;
+    const dangerous = new Set(['__proto__', 'prototype', 'constructor']);
+    if (Object.keys(recordDraft).some((k) => dangerous.has(k))) {
+      notify('Nome de propriedade inválido.', 'error');
+      return;
+    }
     if (!Object.values(recordDraft).some((value) => value.trim())) {
       notify('Preencha ao menos uma propriedade do registro.', 'error');
       return;

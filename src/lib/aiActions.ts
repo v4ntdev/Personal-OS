@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { addDays, dateKey, parseMoneyToMinor } from '../core';
 import { db, type FinanceAccount, type StudySubject, type Task } from '../db';
-import { clearAreaReferences, clearGoalReferences, clearProjectReferences } from './relations';
+import { clearAreaReferences, clearFinanceCategoryReferences, clearGoalReferences, clearProjectReferences } from './relations';
 import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
 
 const taskStatuses = ['inbox', 'todo', 'doing', 'blocked', 'done', 'cancelled'] as const;
@@ -153,6 +153,17 @@ export const aiActionSchema = z.discriminatedUnion('type', [
     accountType: z.enum(['checking', 'savings', 'cash', 'credit', 'investment', 'other']).optional(),
   }),
   z.object({ type: z.literal('finance.account.delete'), account: z.string().trim().min(1).max(120) }),
+  z.object({
+    type: z.literal('finance.category.create'),
+    name: z.string().trim().min(1).max(120),
+    kind: z.enum(['income', 'expense']),
+    color: text,
+  }),
+  z.object({
+    type: z.literal('finance.category.delete'),
+    category: z.string().trim().min(1).max(120),
+    kind: z.enum(['income', 'expense']).optional(),
+  }),
 
   z.object({
     type: z.literal('habit.create'),
@@ -348,15 +359,26 @@ function toNumber(value: unknown): number | null {
 function toDateKey(value: unknown, fallback: string | null = null): string | null {
   if (typeof value !== 'string' || !value.trim()) return fallback;
   const raw = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   const lower = normalize(raw);
   if (lower === 'hoje' || lower === 'today') return dateKey();
   if (lower === 'amanha' || lower === 'amanhã' || lower === 'tomorrow') return addDays(dateKey(), 1);
   if (lower === 'ontem' || lower === 'yesterday') return addDays(dateKey(), -1);
-  const br = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  if (br) return `${br[3]}-${br[2]!.padStart(2, '0')}-${br[1]!.padStart(2, '0')}`;
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const br = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  const ymd = iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3])] : br ? [Number(br[3]), Number(br[2]), Number(br[1])] : null;
+  if (ymd) {
+    const y = ymd[0]!;
+    const mo = ymd[1]!;
+    const d = ymd[2]!;
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) {
+      throw new Error(`Data inválida: ${raw}.`);
+    }
+    return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
   const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? fallback : dateKey(parsed);
+  if (Number.isNaN(parsed.getTime())) return fallback;
+  return dateKey(parsed);
 }
 
 function toMinor(value: unknown): number | null {
@@ -432,12 +454,14 @@ async function requirePage(query: string | null | undefined) {
   return match;
 }
 
-async function requireAccount(query: string | null | undefined): Promise<FinanceAccount> {
+async function requireAccount(query: string | null | undefined, options?: { createIfMissing?: boolean }): Promise<FinanceAccount> {
+  const createIfMissing = options?.createIfMissing ?? true;
   const name = cleanText(query);
   const rows = await db.financeAccounts.filter((account) => account.deletedAt === null && account.archivedAt === null).toArray();
   if (name) {
     const match = findByName(rows, name, (account) => account.name, 'conta');
     if (match) return match;
+    if (!createIfMissing) throw new Error(`Conta "${name}" não encontrada.`);
     return createEntity(db.financeAccounts, {
       name,
       type: 'checking',
@@ -448,15 +472,16 @@ async function requireAccount(query: string | null | undefined): Promise<Finance
   }
   if (rows.length === 1) return rows[0]!;
   if (rows.length === 0) {
+    if (!createIfMissing) throw new Error('Nenhuma conta financeira encontrada.');
     return createEntity(db.financeAccounts, {
-      name: 'Conta principal',
-      type: 'checking',
+      name: 'Carteira',
+      type: 'cash',
       currency: 'BRL',
       openingBalanceMinor: 0,
       archivedAt: null,
     }, 'financeAccount');
   }
-  throw new Error('Há mais de uma conta. Informe qual conta usar.');
+  throw new Error('Há mais de uma conta. Informe o nome da conta.');
 }
 
 async function requireCategory(query: string | null | undefined, kind: 'income' | 'expense'): Promise<{ id: string; name: string } | null> {
@@ -715,14 +740,44 @@ async function applyAction(action: AiAction, ask: (message: string) => boolean):
     }
 
     case 'finance.account.delete': {
-      const account = await requireAccount(action.account);
+      const account = await requireAccount(action.account, { createIfMissing: false });
       const linked = await db.financeTransactions.filter((tx) => tx.deletedAt === null && tx.accountId === account.id).count();
-      const msg = linked
-        ? `Excluir a conta "${account.name}"? ${linked} lançamento(s) ficarão sem conta vinculada.`
-        : `Excluir a conta "${account.name}"?`;
-      if (!ask(msg)) return 'Exclusão da conta cancelada.';
+      if (linked > 0) {
+        throw new Error(`Não é possível excluir a conta "${account.name}" porque existem ${linked} lançamento(s) vinculados. Reatribua ou exclua os lançamentos antes.`);
+      }
+      if (!ask(`Excluir a conta "${account.name}"?`)) return 'Exclusão da conta cancelada.';
       await softDelete(db.financeAccounts, account.id, 'financeAccount');
       return `Conta excluída: ${account.name}.`;
+    }
+
+    case 'finance.category.create': {
+      const name = action.name.trim();
+      const existing = await db.financeCategories.filter((c) => c.deletedAt === null && c.kind === action.kind).toArray();
+      if (findByName(existing, name, (c) => c.name, 'categoria')) {
+        throw new Error(`Já existe uma categoria chamada "${name}" (${action.kind === 'income' ? 'entrada' : 'saída'}).`);
+      }
+      const category = await createEntity(db.financeCategories, {
+        name,
+        kind: action.kind,
+        color: cleanText(action.color),
+      }, 'financeCategory');
+      return `Categoria criada: ${category.name}.`;
+    }
+
+    case 'finance.category.delete': {
+      const name = cleanText(action.category);
+      if (!name) throw new Error('Informe a categoria.');
+      const rows = await db.financeCategories.filter((c) => c.deletedAt === null && (!action.kind || c.kind === action.kind)).toArray();
+      const match = findByName(rows, name, (c) => c.name, 'categoria');
+      if (!match) throw new Error(`Categoria "${name}" não encontrada.`);
+      const linked = await db.financeTransactions.filter((tx) => tx.deletedAt === null && tx.categoryId === match.id).count();
+      const msg = linked
+        ? `Excluir a categoria "${match.name}"? ${linked} lançamento(s) ficarão sem categoria.`
+        : `Excluir a categoria "${match.name}"?`;
+      if (!ask(msg)) return 'Exclusão da categoria cancelada.';
+      await clearFinanceCategoryReferences(match.id);
+      await softDelete(db.financeCategories, match.id, 'financeCategory');
+      return `Categoria excluída: ${match.name}.`;
     }
 
     case 'habit.create': {
@@ -936,12 +991,15 @@ async function applyAction(action: AiAction, ask: (message: string) => boolean):
     case 'event.create': {
       const area = await requireArea(action.area);
       const allDay = action.allDay ?? false;
+      const startTime = allDay ? null : cleanText(action.startTime);
+      const endTime = allDay ? null : cleanText(action.endTime);
+      if (startTime && endTime && endTime < startTime) throw new Error('O horário final do evento não pode ser anterior ao início.');
       const event = await createEntity(db.events, {
         title: action.title,
         description: action.description?.trim() ?? '',
         dateKey: toDateKey(action.dateKey, dateKey())!,
-        startTime: allDay ? null : cleanText(action.startTime),
-        endTime: allDay ? null : cleanText(action.endTime),
+        startTime,
+        endTime,
         allDay,
         areaId: area?.id ?? null,
         location: null,
@@ -1090,6 +1148,8 @@ export function describeAiAction(action: AiAction): string {
     case 'finance.transaction.delete': return `Excluir lançamento "${action.description}"`;
     case 'finance.account.create': return `Criar conta "${action.name}"`;
     case 'finance.account.delete': return `Excluir conta "${action.account}"`;
+    case 'finance.category.create': return `Criar categoria "${action.name}" (${action.kind === 'income' ? 'entrada' : 'saída'})`;
+    case 'finance.category.delete': return `Excluir categoria "${action.category}"`;
     case 'habit.create': return `Criar hábito "${action.name}"`;
     case 'habit.update': return `Atualizar hábito "${action.habit}"`;
     case 'habit.checkin': return `Marcar check-in em "${action.habit}"`;

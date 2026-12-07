@@ -172,7 +172,19 @@ export default function SettingsPage() {
                 </Field>
               </div>
               <div className="ai-note">A mudança é aplicada na hora. Clique em salvar para manter a preferência.</div>
-              <div className="row"><Button variant="primary" icon={<Save size={14} />} onClick={saveAppearance}>Salvar aparência</Button></div>
+              <div className="row">
+                <Button variant="primary" icon={<Save size={14} />} onClick={saveAppearance}>Salvar aparência</Button>
+                <Button variant="ghost" onClick={async () => {
+                  const baseTheme = 'dark' as const;
+                  const baseFont = 'default' as const;
+                  setTheme(baseTheme);
+                  setFont(baseFont);
+                  applyAppearance(baseTheme, baseFont);
+                  await setSetting('theme', baseTheme);
+                  await setSetting('font', baseFont);
+                  notify('Aparência restaurada para o padrão.', 'success');
+                }}>Restaurar padrão</Button>
+              </div>
             </Card>
             </>
           )}
