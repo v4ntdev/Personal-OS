@@ -324,6 +324,8 @@ function Palette() {
     { label: 'Novo evento', hint: 'Ação', to: '/calendar?new=1' },
     { label: 'Exportar backup', hint: 'Ação', to: '/settings?tab=data' },
     { label: 'Abrir lixeira', hint: 'Ação', to: '/trash' },
+    { label: 'Ir para finanças', hint: 'Módulo', to: '/finance' },
+    { label: 'Ir para estudos', hint: 'Módulo', to: '/studies' },
   ];
   const results = query.trim()
     ? [

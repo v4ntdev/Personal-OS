@@ -91,7 +91,7 @@ export default function Databases() {
 
   return (
     <div>
-      <PageHeader eyebrow="Organizar" title="Databases" subtitle="ColeÃ§Ãµes estruturadas com propriedades. Simples por padrÃ£o, Ãºtil quando uma lista nÃ£o basta." actions={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setOpenDb(true)}>Nova database</Button>} />
+      <PageHeader eyebrow="Organizar" title="Databases" subtitle="Coleções estruturadas com propriedades. Simples por padrão, útil quando uma lista não basta." actions={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setOpenDb(true)}>Nova database</Button>} />
 
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <Card>

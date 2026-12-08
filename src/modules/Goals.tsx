@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { formatDate } from '../core';
 import { db, type Goal } from '../db';
 import { clearGoalReferences } from '../lib/relations';
-import { createEntity, softDelete, updateEntity } from '../repo';
+import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
 import { useUi } from '../store';
 import {
   Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Progress, SearchBox, Select, Tabs, Textarea,
@@ -81,7 +81,7 @@ export default function Goals() {
     await clearGoalReferences(g.id);
     await softDelete(db.goals, g.id, 'goal');
     setOpen(false);
-    notify('Meta movida para a lixeira.', 'success');
+    notify('Meta movida para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreEntity(db.goals, g.id, 'goal'); } });
   }
 
   return (

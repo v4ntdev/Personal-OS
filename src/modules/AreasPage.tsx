@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Archive, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { db, type Area } from '../db';
 import { clearAreaReferences } from '../lib/relations';
-import { createEntity, softDelete, updateEntity } from '../repo';
+import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
 import { useUi } from '../store';
 import { Badge, Button, Card, DynIcon, EmptyState, Field, Input, Modal, PageHeader, Select, Tabs, Textarea } from '../ui';
 
@@ -64,11 +64,11 @@ export default function AreasPage() {
   }
 
   async function remove(area: Area) {
-    if (!window.confirm(`Excluir a área "${area.name}"? Os registros vinculados serão preservados, mas ficarão sem área.`)) return;
+    if (!window.confirm(`Excluir a área "${area.name}"? Ela irá para a Lixeira. Os registros vinculados serão preservados, mas ficarão sem área.`)) return;
     const linked = await clearAreaReferences(area.id);
     await softDelete(db.areas, area.id, 'area');
     setOpen(false);
-    notify(linked > 0 ? `Área removida. ${linked} registro(s) ficaram sem área.` : 'Área removida.', 'success');
+    notify(linked > 0 ? `Área movida para a Lixeira. ${linked} registro(s) ficaram sem área.` : 'Área movida para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreEntity(db.areas, area.id, 'area'); } });
   }
 
   function linkedCount(areaId: string) {

@@ -8,7 +8,7 @@ import { hardDeleteDatabase, hardDeletePage, hardDeleteStudySubject, restoreData
 import { useUi } from '../store';
 import { Button, Card, EmptyState, PageHeader, SearchBox, Tabs } from '../ui';
 
-type Kind = 'pages' | 'tasks' | 'projects' | 'goals' | 'habits' | 'events' | 'databases' | 'studySubjects';
+type Kind = 'pages' | 'tasks' | 'projects' | 'goals' | 'habits' | 'events' | 'databases' | 'studySubjects' | 'areas' | 'financeTransactions';
 
 type TrashRow = { id: string; kind: Kind; title: string; detail: string; deletedAt: number | null };
 
@@ -25,6 +25,8 @@ export default function TrashPage() {
   const events = useLiveQuery(() => db.events.filter((e) => e.deletedAt !== null).toArray(), [], []);
   const databases = useLiveQuery(() => db.databases.filter((d) => d.deletedAt !== null).toArray(), [], []);
   const subjects = useLiveQuery(() => db.studySubjects.filter((s) => s.deletedAt !== null).toArray(), [], []);
+  const areas = useLiveQuery(() => db.areas.filter((a) => a.deletedAt !== null).toArray(), [], []);
+  const financeTx = useLiveQuery(() => db.financeTransactions.filter((t) => t.deletedAt !== null).toArray(), [], []);
 
   const rows: TrashRow[] = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -37,9 +39,11 @@ export default function TrashPage() {
       events: (events ?? []).map((e) => ({ id: e.id, kind: 'events', title: e.title || 'Sem título', detail: `Evento · ${e.dateKey}`, deletedAt: e.deletedAt })),
       databases: (databases ?? []).map((d) => ({ id: d.id, kind: 'databases', title: d.name || 'Sem nome', detail: 'Database', deletedAt: d.deletedAt })),
       studySubjects: (subjects ?? []).map((s) => ({ id: s.id, kind: 'studySubjects', title: s.name || 'Sem nome', detail: 'Matéria', deletedAt: s.deletedAt })),
+      areas: (areas ?? []).map((a) => ({ id: a.id, kind: 'areas', title: a.name || 'Sem nome', detail: 'Área', deletedAt: a.deletedAt })),
+      financeTransactions: (financeTx ?? []).map((t) => ({ id: t.id, kind: 'financeTransactions', title: t.description || 'Sem descrição', detail: `Lançamento · ${t.dateKey}`, deletedAt: t.deletedAt })),
     };
     return (map[tab] ?? []).filter((r) => !query || r.title.toLowerCase().includes(query)).sort((a,b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
-  }, [tab, q, pages, tasks, projects, goals, habits, events, databases, subjects]);
+  }, [tab, q, pages, tasks, projects, goals, habits, events, databases, subjects, areas, financeTx]);
 
   async function restore(row: TrashRow) {
     try {
@@ -51,6 +55,8 @@ export default function TrashPage() {
       else if (row.kind === 'events') await restoreEntity(db.events, row.id, 'event');
       else if (row.kind === 'databases') await restoreDatabase(row.id);
       else if (row.kind === 'studySubjects') await restoreStudySubject(row.id);
+      else if (row.kind === 'areas') await restoreEntity(db.areas, row.id, 'area');
+      else if (row.kind === 'financeTransactions') await restoreEntity(db.financeTransactions, row.id, 'financeTransaction');
       notify('Item restaurado.', 'success');
     } catch {
       notify('Não foi possível restaurar o item.', 'error');
@@ -68,6 +74,8 @@ export default function TrashPage() {
       else if (row.kind === 'events') await hardDelete(db.events, row.id);
       else if (row.kind === 'databases') await hardDeleteDatabase(row.id);
       else if (row.kind === 'studySubjects') await hardDeleteStudySubject(row.id);
+      else if (row.kind === 'areas') await hardDelete(db.areas, row.id);
+      else if (row.kind === 'financeTransactions') await hardDelete(db.financeTransactions, row.id);
       notify('Item excluído permanentemente.', 'success');
     } catch {
       notify('Não foi possível excluir o item.', 'error');
@@ -103,6 +111,8 @@ export default function TrashPage() {
     events: (events ?? []).length,
     databases: (databases ?? []).length,
     studySubjects: (subjects ?? []).length,
+    areas: (areas ?? []).length,
+    financeTransactions: (financeTx ?? []).length,
   };
 
   return (
@@ -118,6 +128,8 @@ export default function TrashPage() {
           { id: 'events', label: `Eventos (${counts.events})` },
           { id: 'databases', label: `Databases (${counts.databases})` },
           { id: 'studySubjects', label: `Matérias (${counts.studySubjects})` },
+          { id: 'areas', label: `Áreas (${counts.areas})` },
+          { id: 'financeTransactions', label: `Lançamentos (${counts.financeTransactions})` },
         ]} value={tab} onChange={(v) => setTab(v as Kind)} />
         <div style={{ marginLeft: 'auto', display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
           <div style={{ minWidth: 220 }}><SearchBox value={q} onChange={setQ} placeholder="Buscar na lixeira..." /></div>

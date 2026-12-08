@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, Trash2 } from 'lucide-react';
 import { cx, dateKey, formatDate, formatMinor, parseMoneyToMinor } from '../core';
 import { db, type FinanceAccount, type FinanceTransaction } from '../db';
-import { createEntity, softDelete, updateEntity } from '../repo';
+import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
 import { useUi } from '../store';
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Progress, SearchBox, Select, Tabs } from '../ui';
 
@@ -73,7 +73,7 @@ export default function Finance() {
     if (!window.confirm(`Excluir lançamento "${t.description}"?`)) return;
     await softDelete(db.financeTransactions, t.id, 'financeTransaction');
     setOpen(false);
-    notify('Lançamento excluído.', 'success');
+    notify('Lançamento movido para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreEntity(db.financeTransactions, t.id, 'financeTransaction'); } });
   }
 
 

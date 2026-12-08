@@ -149,7 +149,7 @@ export default function Studies() {
       return;
     }
     if (!Number.isFinite(minutes) || minutes <= 0) {
-      notify('Informe uma duraÃ§Ã£o maior que zero.', 'error');
+      notify('Informe uma duração maior que zero.', 'error');
       return;
     }
 

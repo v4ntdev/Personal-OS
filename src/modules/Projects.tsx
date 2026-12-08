@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { formatDate } from '../core';
 import { db, type Priority, type Project, type ProjectStatus } from '../db';
 import { clearProjectReferences } from '../lib/relations';
-import { createEntity, softDelete, updateEntity } from '../repo';
+import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
 import { useUi } from '../store';
 import {
   Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Progress, SearchBox, Select, Tabs, Textarea,
@@ -72,7 +72,7 @@ export default function Projects() {
     await clearProjectReferences(p.id as string);
     await softDelete(db.projects, p.id as string, 'project');
     setOpen(false);
-    notify('Projeto movido para a lixeira.', 'success');
+    notify('Projeto movido para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreEntity(db.projects, p.id, 'project'); } });
   }
 
   return (
