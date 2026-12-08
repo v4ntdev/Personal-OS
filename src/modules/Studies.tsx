@@ -77,20 +77,20 @@ export default function Studies() {
   async function saveSubject() {
     const name = subjectName.trim();
     if (!name) {
-      notify('Informe o nome da matÃ©ria.', 'error');
+      notify('Informe o nome da matéria.', 'error');
       return;
     }
     const duplicate = (subjects ?? []).some(
       (subject) => subject.id !== editingSubject?.id && subject.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase(),
     );
     if (duplicate) {
-      notify('JÃ¡ existe uma matÃ©ria com esse nome.', 'error');
+      notify('Já existe uma matéria com esse nome.', 'error');
       return;
     }
 
     const target = subjectTarget.trim() ? Math.floor(Number(subjectTarget)) : null;
     if (target !== null && (!Number.isFinite(target) || target < 0)) {
-      notify('A meta semanal deve ser um nÃºmero de minutos vÃ¡lido.', 'error');
+      notify('A meta semanal deve ser um número de minutos válido.', 'error');
       return;
     }
 
@@ -104,10 +104,10 @@ export default function Studies() {
 
     if (editingSubject) {
       await updateEntity(db.studySubjects, editingSubject.id, payload, 'studySubject');
-      notify('MatÃ©ria atualizada.', 'success');
+      notify('Matéria atualizada.', 'success');
     } else {
       await createEntity(db.studySubjects, payload, 'studySubject');
-      notify('MatÃ©ria criada.', 'success');
+      notify('Matéria criada.', 'success');
     }
     closeSubject();
   }
@@ -145,7 +145,7 @@ export default function Studies() {
   async function saveSession() {
     const minutes = Math.floor(Number(draft.minutes));
     if (!draft.subjectId) {
-      notify('Selecione uma matÃ©ria.', 'error');
+      notify('Selecione uma matéria.', 'error');
       return;
     }
     if (!Number.isFinite(minutes) || minutes <= 0) {
@@ -164,19 +164,19 @@ export default function Studies() {
 
     if (editingSession) {
       await updateEntity(db.studySessions, editingSession.id, payload, 'studySession');
-      notify('SessÃ£o atualizada.', 'success');
+      notify('Sessão atualizada.', 'success');
     } else {
       await createEntity(db.studySessions, payload, 'studySession');
-      notify('SessÃ£o registrada.', 'success');
+      notify('Sessão registrada.', 'success');
     }
     closeSession();
   }
 
   async function removeSession(id: string) {
-    if (!window.confirm('Excluir esta sessÃ£o?')) return;
+    if (!window.confirm('Excluir esta sessão?')) return;
     await softDelete(db.studySessions, id, 'studySession');
     closeSession();
-    notify('SessÃ£o excluÃ­da.', 'success');
+    notify('Sessão excluída.', 'success');
   }
 
   return (
@@ -184,27 +184,27 @@ export default function Studies() {
       <PageHeader
         eyebrow="Vida"
         title="Estudos"
-        subtitle="MatÃ©rias, sessÃµes e tempo real de estudo. Sem gamificaÃ§Ã£o vazia - sÃ³ clareza."
+        subtitle="Matérias, sessões e tempo real de estudo. Sem gamificação vazia — só acompanhamento honesto."
         actions={
           <>
-            <Button variant="secondary" icon={<Plus size={15} />} onClick={openSubjectCreate}>Nova matÃ©ria</Button>
-            <Button variant="primary" icon={<Plus size={15} />} onClick={openSessionCreate}>Registrar sessÃ£o</Button>
+            <Button variant="secondary" icon={<Plus size={15} />} onClick={openSubjectCreate}>Nova matéria</Button>
+            <Button variant="primary" icon={<Plus size={15} />} onClick={openSessionCreate}>Registrar sessão</Button>
           </>
         }
         dataTour="studies"
       />
 
       <div className="stat-grid" style={{ marginBottom: 14 }}>
-        <Card className="stat-card stat-violet"><div className="stat-top"><span className="stat-label">Esta semana</span></div><strong className="stat-value">{formatMinutes(weekMinutes)}</strong><span className="stat-hint">Ãºltimos 7 dias</span></Card>
-        <Card className="stat-card stat-blue"><div className="stat-top"><span className="stat-label">MatÃ©rias</span></div><strong className="stat-value">{(subjects ?? []).length}</strong><span className="stat-hint">ativas</span></Card>
-        <Card className="stat-card stat-green"><div className="stat-top"><span className="stat-label">SessÃµes</span></div><strong className="stat-value">{orderedSessions.length}</strong><span className="stat-hint">total registrado</span></Card>
-        <Card className="stat-card stat-amber"><div className="stat-top"><span className="stat-label">MÃ©dia por sessÃ£o</span></div><strong className="stat-value">{orderedSessions.length ? formatMinutes(Math.round(orderedSessions.reduce((s, x) => s + x.minutes, 0) / orderedSessions.length)) : 'â€”'}</strong></Card>
+        <Card className="stat-card stat-violet"><div className="stat-top"><span className="stat-label">Esta semana</span></div><strong className="stat-value">{formatMinutes(weekMinutes)}</strong><span className="stat-hint">últimos 7 dias</span></Card>
+        <Card className="stat-card stat-blue"><div className="stat-top"><span className="stat-label">Matérias</span></div><strong className="stat-value">{(subjects ?? []).length}</strong><span className="stat-hint">ativas</span></Card>
+        <Card className="stat-card stat-green"><div className="stat-top"><span className="stat-label">Sessões</span></div><strong className="stat-value">{orderedSessions.length}</strong><span className="stat-hint">total registrado</span></Card>
+        <Card className="stat-card stat-amber"><div className="stat-top"><span className="stat-label">Média por sessão</span></div><strong className="stat-value">{orderedSessions.length ? formatMinutes(Math.round(orderedSessions.reduce((s, x) => s + x.minutes, 0) / orderedSessions.length)) : 'â€”'}</strong></Card>
       </div>
 
       <div className="grid-2">
         <Card className="card-pad">
-          <div className="section-header"><h2>MatÃ©rias</h2><span>progresso semanal</span></div>
-          {bySubject.length === 0 ? <EmptyState icon="graduation-cap" title="Nenhuma matÃ©ria" description="Crie uma matÃ©ria e registre sessÃµes para acompanhar seu tempo." action={<Button size="sm" onClick={openSubjectCreate}>Criar matÃ©ria</Button>} /> : bySubject.map(({ subject, mins }) => {
+          <div className="section-header"><h2>Matérias</h2><span>progresso semanal</span></div>
+          {bySubject.length === 0 ? <EmptyState icon="graduation-cap" title="Nenhuma matéria" description="Crie uma matéria e registre sessões para acompanhar seu tempo." action={<Button size="sm" onClick={openSubjectCreate}>Criar matéria</Button>} /> : bySubject.map(({ subject, mins }) => {
             const goal = subject.targetMinutesPerWeek ?? 0;
             const pct = goal > 0 ? Math.min(100, Math.round((mins / goal) * 100)) : 0;
             return (
@@ -213,14 +213,14 @@ export default function Studies() {
                   <button
                     style={{ background: 'transparent', border: 0, padding: 0, color: 'inherit', font: 'inherit', fontSize: 13.5, fontWeight: 550, textAlign: 'left', cursor: 'pointer' }}
                     onClick={() => openSubjectEdit(subject)}
-                    title="Editar matÃ©ria"
+                    title="Editar matéria"
                   >
                     {subject.name}
                   </button>
                   <div className="row" style={{ gap: 4 }}>
                     <span className="tiny">{formatMinutes(mins)}{goal ? ` / ${formatMinutes(goal)}` : ''}</span>
-                    <button className="icon-btn" aria-label={`Editar ${subject.name}`} title="Editar matÃ©ria" onClick={() => openSubjectEdit(subject)}><Pencil size={13} /></button>
-                    <button className="icon-btn" aria-label={`Excluir ${subject.name}`} title="Excluir matÃ©ria" onClick={() => void removeSubject(subject)}><Trash2 size={13} /></button>
+                    <button className="icon-btn" aria-label={`Editar ${subject.name}`} title="Editar matéria" onClick={() => openSubjectEdit(subject)}><Pencil size={13} /></button>
+                    <button className="icon-btn" aria-label={`Excluir ${subject.name}`} title="Excluir matéria" onClick={() => void removeSubject(subject)}><Trash2 size={13} /></button>
                   </div>
                 </div>
                 {goal > 0 && <Progress value={pct} label={subject.name} />}
@@ -230,19 +230,19 @@ export default function Studies() {
         </Card>
 
         <Card>
-          <div className="section-header" style={{ padding: '14px 16px 0' }}><h2>SessÃµes recentes</h2><span>{orderedSessions.length}</span></div>
-          {orderedSessions.length === 0 ? <EmptyState title="Sem sessÃµes" description="Registre o que vocÃª estudou. O tempo real vale mais que o planejado." /> : (
+          <div className="section-header" style={{ padding: '14px 16px 0' }}><h2>Sessões recentes</h2><span>{orderedSessions.length}</span></div>
+          {orderedSessions.length === 0 ? <EmptyState title="Sem sessões" description="Registre o que você estudou. O tempo real vale mais que o planejado." /> : (
             <div className="list">{orderedSessions.slice(0, 12).map((s) => {
               const subject = (subjects ?? []).find((x) => x.id === s.subjectId);
               return (
                 <div className="list-row" key={s.id} onClick={() => openSessionEdit(s)} style={{ cursor: 'pointer' }}>
                   <div className="result-icon"><Clock size={14} /></div>
                   <div className="row-main">
-                    <div className="row-title">{subject?.name ?? 'MatÃ©ria'}</div>
-                    <div className="row-sub"><span>{formatDate(dateKey(new Date(s.startAt)))}</span>{s.topic && <span>Â· {s.topic}</span>}</div>
+                    <div className="row-title">{subject?.name ?? 'Matéria'}</div>
+                    <div className="row-sub"><span>{formatDate(dateKey(new Date(s.startAt)))}</span>{s.topic && <span>· {s.topic}</span>}</div>
                   </div>
                   <span className="mono" style={{ fontSize: 12.5 }}>{formatMinutes(s.minutes)}</span>
-                  <button className="icon-btn" aria-label="Excluir sessÃ£o" onClick={(e) => { e.stopPropagation(); void removeSession(s.id); }}><Trash2 size={14} /></button>
+                  <button className="icon-btn" aria-label="Excluir sessão" onClick={(e) => { e.stopPropagation(); void removeSession(s.id); }}><Trash2 size={14} /></button>
                 </div>
               );
             })}</div>
@@ -253,7 +253,7 @@ export default function Studies() {
       <Modal
         open={subjectOpen}
         onClose={closeSubject}
-        title={editingSubject ? 'Editar matÃ©ria' : 'Nova matÃ©ria'}
+        title={editingSubject ? 'Editar matéria' : 'Nova matéria'}
         footer={
           <>
             {editingSubject && <Button variant="danger" icon={<Trash2 size={14} />} onClick={() => void removeSubject(editingSubject)}>Excluir</Button>}
@@ -263,13 +263,13 @@ export default function Studies() {
         }
       >
         <Field label="Nome"><Input value={subjectName} onChange={(e) => setSubjectName(e.target.value)} placeholder="Ex.: TypeScript" autoFocus onKeyDown={(e) => { if (e.key === 'Enter') void saveSubject(); }} /></Field>
-        <Field label="Meta semanal (minutos)" hint="Deixe vazio para nÃ£o definir uma meta."><Input type="number" min={0} value={subjectTarget} onChange={(e) => setSubjectTarget(e.target.value)} /></Field>
+        <Field label="Meta semanal (minutos)" hint="Deixe vazio para não definir uma meta."><Input type="number" min={0} value={subjectTarget} onChange={(e) => setSubjectTarget(e.target.value)} /></Field>
       </Modal>
 
       <Modal
         open={sessionOpen}
         onClose={closeSession}
-        title={editingSession ? 'Editar sessÃ£o' : 'Registrar sessÃ£o'}
+        title={editingSession ? 'Editar sessão' : 'Registrar sessão'}
         footer={
           <div className="spread">
             <div>{editingSession && <Button variant="danger" icon={<Trash2 size={14} />} onClick={() => void removeSession(editingSession.id)}>Excluir</Button>}</div>
@@ -280,12 +280,12 @@ export default function Studies() {
           </div>
         }
       >
-        <Field label="MatÃ©ria"><Select value={draft.subjectId} onChange={(e) => setDraft({ ...draft, subjectId: e.target.value })}><option value="">Selecione</option>{(subjects ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
+        <Field label="Matéria"><Select value={draft.subjectId} onChange={(e) => setDraft({ ...draft, subjectId: e.target.value })}><option value="">Selecione</option>{(subjects ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
         <div className="grid-2">
           <Field label="Data"><Input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></Field>
           <Field label="Minutos"><Input type="number" min={1} value={draft.minutes} onChange={(e) => setDraft({ ...draft, minutes: e.target.value })} /></Field>
         </div>
-        <Field label="TÃ³pico (opcional)"><Input value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })} placeholder="O que foi estudado?" /></Field>
+        <Field label="Tópico (opcional)"><Input value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })} placeholder="O que foi estudado?" /></Field>
       </Modal>
     </div>
   );

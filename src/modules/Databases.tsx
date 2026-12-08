@@ -56,7 +56,7 @@ export default function Databases() {
     if (!selected) return;
     const dangerous = new Set(['__proto__', 'prototype', 'constructor']);
     if (Object.keys(recordDraft).some((k) => dangerous.has(k))) {
-      notify('Nome de propriedade invÃ¡lido.', 'error');
+      notify('Nome de propriedade inválido.', 'error');
       return;
     }
     if (!Object.values(recordDraft).some((value) => value.trim())) {
@@ -96,17 +96,17 @@ export default function Databases() {
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <Card>
           <div className="section-header" style={{ padding: '14px 16px 0' }}><h2>Suas databases</h2><span>{(databases ?? []).length}</span></div>
-          {(databases ?? []).length === 0 ? <EmptyState title="Nenhuma database" description="Crie uma database para rastrear coleÃ§Ãµes estruturadas." action={<Button size="sm" onClick={() => setOpenDb(true)}>Criar database</Button>} /> : (
+          {(databases ?? []).length === 0 ? <EmptyState title="Nenhuma database" description="Crie uma database para rastrear coleções estruturadas." action={<Button size="sm" onClick={() => setOpenDb(true)}>Criar database</Button>} /> : (
             <div className="list">{(databases ?? []).map((d) => (
               <button key={d.id} className="list-row" style={{ width: '100%', background: selected?.id === d.id ? 'var(--accent-soft)' : 'transparent', border: 0, borderTop: '1px solid var(--border-1)', textAlign: 'left', cursor: 'pointer' }} onClick={() => setSelectedId(d.id)}>
-                <div className="row-main"><div className="row-title">{d.name}</div><div className="row-sub">{d.properties.length} propriedade(s) Â· {d.description || 'Sem descriÃ§Ã£o'}</div></div>
+                <div className="row-main"><div className="row-title">{d.name}</div><div className="row-sub">{d.properties.length} propriedade(s) · {d.description || 'Sem descrição'}</div></div>
               </button>
             ))}</div>
           )}
         </Card>
 
         <Card>
-          {!selected ? <EmptyState title="Selecione uma database" description="Escolha uma database Ã  esquerda ou crie uma nova." /> : (
+          {!selected ? <EmptyState title="Selecione uma database" description="Escolha uma database à esquerda ou crie uma nova." /> : (
             <>
               <div className="spread" style={{ padding: '14px 16px 8px' }}>
                 <div><h2 style={{ fontSize: 15, fontWeight: 600 }}>{selected.name}</h2><p className="tiny">{selected.description}</p></div>
@@ -118,7 +118,7 @@ export default function Databases() {
                     <tr key={r.id} className="row-click" onClick={() => openRecordEdit(r)}>
                       {cols.map((c) => {
                         const value = r.values[c.id];
-                        const display = c.type === 'checkbox' ? (value === 'true' ? 'Sim' : 'NÃ£o') : value;
+                        const display = c.type === 'checkbox' ? (value === 'true' ? 'Sim' : 'Não') : value;
                         return <td key={c.id}>{display || <span className="tiny">â€”</span>}</td>;
                       })}
                       <td><button className="icon-btn" aria-label="Excluir registro" onClick={(e) => { e.stopPropagation(); void removeRecord(r); }}><Trash2 size={14} /></button></td>
@@ -133,10 +133,10 @@ export default function Databases() {
 
       <Modal open={openDb} onClose={() => setOpenDb(false)} title="Nova database" footer={<><Button variant="ghost" onClick={() => setOpenDb(false)}>Cancelar</Button><Button variant="primary" onClick={createDb}>Criar</Button></>}>
         <Field label="Nome"><Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex.: Leituras" autoFocus /></Field>
-        <Field label="DescriÃ§Ã£o"><Input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="Para que serve?" /></Field>
+        <Field label="Descrição"><Input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="Para que serve?" /></Field>
         <div className="grid-2">
           <Field label="Primeira propriedade"><Input value={draft.propName} onChange={(e) => setDraft({ ...draft, propName: e.target.value })} /></Field>
-          <Field label="Tipo"><Select value={draft.propType} onChange={(e) => setDraft({ ...draft, propType: e.target.value as PropertyDef['type'] })}><option value="text">Texto</option><option value="number">NÃºmero</option><option value="date">Data</option><option value="checkbox">Checkbox</option><option value="select">SeleÃ§Ã£o</option></Select></Field>
+          <Field label="Tipo"><Select value={draft.propType} onChange={(e) => setDraft({ ...draft, propType: e.target.value as PropertyDef['type'] })}><option value="text">Texto</option><option value="number">Número</option><option value="date">Data</option><option value="checkbox">Checkbox</option><option value="select">Seleção</option></Select></Field>
         </div>
       </Modal>
 

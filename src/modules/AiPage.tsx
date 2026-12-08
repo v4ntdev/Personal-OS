@@ -89,11 +89,33 @@ export default function AiPage() {
       ctx.projects = (projects ?? []).filter((p) => p.deletedAt === null).slice(0, 10).map((p) => ({ name: p.name, status: p.status, dueDate: p.dueDateKey }));
       ctx.goals = (goals ?? []).slice(0, 8).map((g) => ({ title: g.title, status: g.status, currentValue: g.currentValue, targetValue: g.targetValue, unit: g.unit }));
     }
-    if (broad || wantsHabits) ctx.habits = (habits ?? []).slice(0, 10).map((h) => ({ name: h.name, cadence: h.cadence }));
-    if (broad || wantsStudy) ctx.studySubjects = (subjects ?? []).slice(0, 10).map((s) => ({ name: s.name, targetMinutesPerWeek: s.targetMinutesPerWeek }));
+    if (broad || wantsHabits) {
+      const habitRows = (habits ?? []).slice(0, 10);
+      const entries = await db.habitEntries.filter((e) => e.deletedAt === null).toArray();
+      const today = dateKey();
+      ctx.habits = habitRows.map((h) => {
+        const recent = entries.filter((e) => e.habitId === h.id).sort((a,b)=>b.dateKey.localeCompare(a.dateKey)).slice(0, 7);
+        return { name: h.name, cadence: h.cadence, targetPerPeriod: h.targetPerPeriod, recentCheckins: recent.map((e)=>e.dateKey), doneToday: recent.some((e)=>e.dateKey===today) };
+      });
+    }
+    if (broad || wantsStudy) {
+      const sess = await db.studySessions.filter((x) => x.deletedAt === null).toArray();
+      ctx.studySubjects = (subjects ?? []).slice(0, 10).map((s) => {
+        const mins = sess.filter((x)=>x.subjectId===s.id).reduce((sum,x)=>sum+(x.minutes||0),0);
+        return { name: s.name, targetMinutesPerWeek: s.targetMinutesPerWeek, totalMinutes: mins };
+      });
+      ctx.recentStudySessions = sess.sort((a,b)=>b.startAt-a.startAt).slice(0,6).map((x)=>({ subjectId: x.subjectId, date: new Date(x.startAt).toISOString().slice(0,10), minutes: x.minutes, topic: x.topic }));
+    }
     if (broad || wantsFinance) {
-      ctx.financeAccounts = (accounts ?? []).slice(0, 8).map((a) => ({ name: a.name, type: a.type }));
+      ctx.financeAccounts = (accounts ?? []).slice(0, 8).map((a) => ({ name: a.name, type: a.type, openingBalanceMinor: a.openingBalanceMinor }));
       ctx.financeCategories = (categories ?? []).slice(0, 16).map((c) => ({ name: c.name, kind: c.kind }));
+      const txs = await db.financeTransactions.filter((t) => t.deletedAt === null).toArray();
+      const month = dateKey().slice(0, 7);
+      const monthTx = txs.filter((t) => t.dateKey.startsWith(month));
+      const income = monthTx.filter((t) => t.kind === 'income').reduce((sum, t) => sum + t.amountMinor, 0);
+      const expense = monthTx.filter((t) => t.kind === 'expense').reduce((sum, t) => sum + t.amountMinor, 0);
+      ctx.financeSummary = { month, incomeMinor: income, expenseMinor: expense, netMinor: income - expense, transactionsThisMonth: monthTx.length };
+      ctx.recentTransactions = txs.sort((a,b)=>b.dateKey.localeCompare(a.dateKey)).slice(0,8).map((t) => ({ description: t.description, kind: t.kind, amountMinor: t.amountMinor, dateKey: t.dateKey }));
     }
     if (broad || wantsCalendar) {
       ctx.events = (events ?? []).filter((e) => e.dateKey >= dateKey()).sort((a, b) => a.dateKey.localeCompare(b.dateKey)).slice(0, 8)
