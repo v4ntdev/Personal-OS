@@ -216,6 +216,10 @@ export default function SettingsPage() {
                 </div>
               </div>
               <div className="setting-row">
+                <div><h3>Lixeira</h3><p>Itens excluídos podem ser restaurados na Lixeira antes da remoção permanente.</p></div>
+                <Button variant="secondary" onClick={() => window.location.hash = '#/trash'}>Abrir lixeira</Button>
+              </div>
+              <div className="setting-row">
                 <div><h3>Resetar dados locais</h3><p>Apaga o banco local deste navegador. Faça backup antes.</p></div>
                 <Button variant="danger" icon={<Trash2 size={14} />} onClick={resetAll}>Resetar</Button>
               </div>

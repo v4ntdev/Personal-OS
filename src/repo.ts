@@ -60,6 +60,10 @@ export async function restoreEntity<T extends EntityBase>(table: Table<T, string
   await setDeleted(table, id, null, entityType);
 }
 
+export async function hardDelete<T extends EntityBase>(table: Table<T, string>, id: string): Promise<void> {
+  await table.delete(id);
+}
+
 async function setDeleted<T extends EntityBase>(
   table: Table<T, string>,
   id: string,

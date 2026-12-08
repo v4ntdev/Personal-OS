@@ -68,7 +68,7 @@ export default function AiPage() {
     await db.aiConversations.update(convId, { updatedAt: now() });
   }
 
-  function buildContext(text: string) {
+  async function buildContext(text: string) {
     const q = text.toLowerCase();
     const wantsFinance = /finan|despesa|receita|saldo|conta|categoria|or[cç]amento|dinheiro|lan[cç]amento/.test(q);
     const wantsStudy = /estud|mat[eé]ria|sess[aã]o|revis/.test(q);
@@ -99,7 +99,25 @@ export default function AiPage() {
       ctx.events = (events ?? []).filter((e) => e.dateKey >= dateKey()).sort((a, b) => a.dateKey.localeCompare(b.dateKey)).slice(0, 8)
         .map((e) => ({ title: e.title, dateKey: e.dateKey, startTime: e.startTime }));
     }
-    if (broad || wantsPages) ctx.pages = (pages ?? []).slice(0, 10).map((p) => ({ title: p.title, kind: p.kind }));
+    if (broad || wantsPages) {
+      const pageRows = (pages ?? []).slice(0, 10);
+      ctx.pages = pageRows.map((p) => ({ title: p.title, kind: p.kind }));
+      // include small content preview for relevant pages when user asks about pages/notes
+      if (wantsPages) {
+        const blocks = await db.blocks.filter((b) => b.deletedAt === null).toArray();
+        ctx.pageContents = pageRows.slice(0, 5).map((p) => ({
+          title: p.title,
+          content: blocks
+            .filter((b) => b.pageId === p.id)
+            .sort((a, b) => a.orderIndex.localeCompare(b.orderIndex))
+            .slice(0, 8)
+            .map((b) => (typeof b.data?.text === 'string' ? b.data.text : ''))
+            .filter(Boolean)
+            .join('\n')
+            .slice(0, 1200),
+        }));
+      }
+    }
     if (broad && report) ctx.latestWeeklyReport = { period: report.periodId, narrative: report.narrative, findings: report.findings.slice(0, 5) };
     return ctx;
   }
@@ -112,7 +130,7 @@ export default function AiPage() {
     setInput('');
     setBusy(true);
     try {
-      const context = buildContext(text);
+      const context = await buildContext(text);
       const history = (dbMessages ?? []).slice(-10).map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
       history.push({ role: 'user', content: text });
 

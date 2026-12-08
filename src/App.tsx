@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   BookOpen, Boxes, BarChart3, CalendarDays, CheckCircle2, ChevronRight, Command, FileText, Layers,
   Goal, GraduationCap, Hexagon, LayoutDashboard, ListTodo, Menu, MessageSquare, Plus, Search, Settings, Target,
-  Wallet, X,
+  Trash2, Wallet, X,
 } from 'lucide-react';
 import { cx, dateKey } from './core';
 import { db } from './db';
@@ -28,6 +28,7 @@ import Intelligence from './modules/Intelligence';
 import AiPage from './modules/AiPage';
 import SettingsPage from './modules/SettingsPage';
 import AreasPage from './modules/AreasPage';
+import TrashPage from './modules/TrashPage';
 
 const nav = [
   { group: 'Visão geral', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }] },
@@ -63,6 +64,7 @@ const nav = [
       { to: '/intelligence', label: 'Insights', icon: BarChart3 },
       { to: '/ai', label: 'Assistente', icon: MessageSquare },
       { to: '/settings', label: 'Configurações', icon: Settings },
+      { to: '/trash', label: 'Lixeira', icon: Trash2 },
     ],
   },
 ];
@@ -70,7 +72,7 @@ const nav = [
 const routeTitles: Record<string, string> = {
   '': 'Dashboard', pages: 'Páginas', databases: 'Databases', areas: 'Áreas', tasks: 'Tarefas', projects: 'Projetos',
   goals: 'Metas', habits: 'Hábitos', calendar: 'Calendário', finance: 'Finanças', studies: 'Estudos',
-  knowledge: 'Conhecimento', intelligence: 'Insights', ai: 'Assistente IA', settings: 'Configurações',
+  knowledge: 'Conhecimento', intelligence: 'Insights', ai: 'Assistente IA', settings: 'Configurações', trash: 'Lixeira',
 };
 
 function Splash({ error }: { error?: string }) {
@@ -101,7 +103,7 @@ type TourStep = {
 const tourSteps: TourStep[] = [
   { to: '/', selector: '[data-tour="sidebar"]', title: 'Navegação principal', body: 'Aqui você acessa todas as áreas do seu Personal OS. Tudo organizado por contexto: organizar, executar, vida e sistema.', placement: 'right' },
   { to: '/', selector: '[data-tour="dashboard"]', title: 'Dashboard', body: 'Sua visão do dia: captura rápida, prioridades, métricas e sinais do que precisa de atenção.', placement: 'bottom' },
-  { to: '/', selector: '[data-tour="search"]', title: 'Busca rápida', body: 'Use a busca ou ⌘K para pular para qualquer área, página ou ação em segundos.', placement: 'bottom' },
+  { to: '/', selector: '[data-tour="search"]', title: 'Busca rápida', body: 'Use a busca ou Ctrl+K para pular para qualquer área, página ou ação em segundos.', placement: 'bottom' },
   { to: '/pages', selector: '[data-tour="pages"]', title: 'Páginas', body: 'Crie documentos e notas com blocos. Ideal para ideias, rotinas e referências pessoais.', placement: 'bottom' },
   { to: '/databases', selector: '[data-tour="databases"]', title: 'Databases', body: 'Estruture informações em coleções com propriedades e registros quando listas simples não bastam.', placement: 'bottom' },
   { to: '/tasks', selector: '[data-tour="tasks"]', title: 'Tarefas', body: 'Capture, priorize e acompanhe o que fazer. Filtre por hoje, inbox, projeto, área e status.', placement: 'bottom' },
@@ -553,6 +555,7 @@ function Shell() {
             <Route path="/intelligence" element={<Intelligence />} />
             <Route path="/ai" element={<AiPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/trash" element={<TrashPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { addDays, dateKey, parseMoneyToMinor } from '../core';
 import { db, type FinanceAccount, type StudySubject, type Task } from '../db';
-import { clearAreaReferences, clearFinanceCategoryReferences, clearGoalReferences, clearProjectReferences } from './relations';
+import { clearAreaReferences, clearFinanceCategoryReferences, clearGoalReferences, clearProjectReferences, softDeletePage } from './relations';
 import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
 
 const taskStatuses = ['inbox', 'todo', 'doing', 'blocked', 'done', 'cancelled'] as const;
@@ -248,6 +248,7 @@ export const aiActionSchema = z.discriminatedUnion('type', [
       area: text,
     }),
   }),
+  z.object({ type: z.literal('page.append'), page: z.string().trim().min(1).max(240), content: z.string().trim().min(1).max(8000) }),
   z.object({ type: z.literal('page.delete'), page: z.string().trim().min(1).max(240) }),
 ]);
 
@@ -322,6 +323,7 @@ Calendário e páginas:
 {"type":"event.delete","event":"título atual","dateKey":"data opcional"}
 {"type":"page.create","title":"...","content":"texto inicial","area":"nome"}
 {"type":"page.update","page":"título atual","changes":{"title":"...","description":"...","area":"nome ou null"}}
+{"type":"page.append","page":"título atual","content":"texto a adicionar como bloco"}
 {"type":"page.delete","page":"título atual"}`;
 
 function normalize(value: string): string {
@@ -1080,12 +1082,27 @@ async function applyAction(action: AiAction, ask: (message: string) => boolean):
       return `Página atualizada: ${updated?.title ?? page.title}.`;
     }
 
+    case 'page.append': {
+      const page = await requirePage(action.page);
+      const existing = await db.blocks.where('pageId').equals(page.id).filter((b) => b.deletedAt === null).toArray();
+      const max = existing.reduce((m, b) => Math.max(m, Number.parseInt(b.orderIndex, 10) || 0), 0);
+      const orderIndex = String(max + 1000).padStart(6, '0');
+      await createEntity(db.blocks, {
+        pageId: page.id,
+        parentBlockId: null,
+        type: 'paragraph',
+        orderIndex,
+        data: { text: action.content.trim() },
+        collapsed: false,
+      }, 'block');
+      await updateEntity(db.pages, page.id, { blockCount: existing.length + 1 } as any, 'page');
+      return `Conteúdo adicionado à página: ${page.title}.`;
+    }
+
     case 'page.delete': {
       const page = await requirePage(action.page);
       if (!ask(`Excluir a página "${page.title}" e seus blocos?`)) return 'Exclusão da página cancelada.';
-      const blocks = await db.blocks.where('pageId').equals(page.id).filter((block) => block.deletedAt === null).toArray();
-      for (const block of blocks) await softDelete(db.blocks, block.id, 'block');
-      await softDelete(db.pages, page.id, 'page');
+      await softDeletePage(page.id);
       return `Página excluída: ${page.title}.`;
     }
   }
@@ -1168,6 +1185,7 @@ export function describeAiAction(action: AiAction): string {
     case 'event.delete': return `Excluir evento "${action.event}"`;
     case 'page.create': return `Criar página "${action.title}"`;
     case 'page.update': return `Atualizar página "${action.page}"`;
+    case 'page.append': return `Adicionar conteúdo em "${action.page}"`;
     case 'page.delete': return `Excluir página "${action.page}"`;
     default: return 'Ação proposta';
   }

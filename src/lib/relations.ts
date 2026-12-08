@@ -96,3 +96,46 @@ export async function clearFinanceCategoryReferences(categoryId: string): Promis
   }
   return count;
 }
+
+
+export async function softDeletePage(pageId: string): Promise<void> {
+  const blocks = await db.blocks.where('pageId').equals(pageId).toArray();
+  const t = Date.now();
+  await db.transaction('rw', [db.pages, db.blocks, db.changeLog], async () => {
+    const page = await db.pages.get(pageId);
+    if (page) {
+      await db.pages.put({ ...page, deletedAt: t, updatedAt: t, rev: page.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}`, entityType: 'page', entityId: pageId, op: 'delete', rev: page.rev + 1, at: t, deviceId: page.deviceId, fieldMask: ['deletedAt'] });
+    }
+    for (const b of blocks) {
+      if (b.deletedAt !== null) continue;
+      await db.blocks.put({ ...b, deletedAt: t, updatedAt: t, rev: b.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}-${b.id.slice(0,4)}`, entityType: 'block', entityId: b.id, op: 'delete', rev: b.rev + 1, at: t, deviceId: b.deviceId, fieldMask: ['deletedAt'] });
+    }
+  });
+}
+
+export async function restorePage(pageId: string): Promise<void> {
+  const blocks = await db.blocks.where('pageId').equals(pageId).toArray();
+  const t = Date.now();
+  await db.transaction('rw', [db.pages, db.blocks, db.changeLog], async () => {
+    const page = await db.pages.get(pageId);
+    if (page) {
+      await db.pages.put({ ...page, deletedAt: null, updatedAt: t, rev: page.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}`, entityType: 'page', entityId: pageId, op: 'restore', rev: page.rev + 1, at: t, deviceId: page.deviceId, fieldMask: ['deletedAt'] });
+    }
+    for (const b of blocks) {
+      if (b.deletedAt === null) continue;
+      await db.blocks.put({ ...b, deletedAt: null, updatedAt: t, rev: b.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}-${b.id.slice(0,4)}`, entityType: 'block', entityId: b.id, op: 'restore', rev: b.rev + 1, at: t, deviceId: b.deviceId, fieldMask: ['deletedAt'] });
+    }
+  });
+}
+
+export async function hardDeletePage(pageId: string): Promise<void> {
+  const blocks = await db.blocks.where('pageId').equals(pageId).toArray();
+  await db.transaction('rw', [db.pages, db.blocks], async () => {
+    await db.blocks.bulkDelete(blocks.map((b) => b.id));
+    await db.pages.delete(pageId);
+  });
+}
