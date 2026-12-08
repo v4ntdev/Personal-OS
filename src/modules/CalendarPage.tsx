@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { cx, dateKey, formatDate, monthStart, parseDateKey } from '../core';
 import { db, type CalendarEvent } from '../db';
-import { createEntity, softDelete, updateEntity } from '../repo';
+import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
 import { useUi } from '../store';
 import { Badge, Button, Card, EmptyState, Field, IconButton, Input, Modal, PageHeader, Select, Textarea } from '../ui';
 
@@ -80,7 +80,7 @@ export default function CalendarPage() {
     if (!window.confirm(`Excluir "${e.title}"?`)) return;
     await softDelete(db.events, e.id, 'event');
     setOpen(false);
-    notify('Evento excluído.', 'success');
+    notify('Evento movido para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreEntity(db.events, e.id, 'event'); } });
   }
 
   const upcoming = (events ?? []).filter((e) => e.dateKey >= today).sort((a, b) => (a.dateKey + (a.startTime ?? '')).localeCompare(b.dateKey + (b.startTime ?? ''))).slice(0, 6);

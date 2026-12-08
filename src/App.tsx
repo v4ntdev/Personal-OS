@@ -323,6 +323,7 @@ function Palette() {
     { label: 'Nova tarefa', hint: 'Ação', to: '/tasks?new=1' },
     { label: 'Novo evento', hint: 'Ação', to: '/calendar?new=1' },
     { label: 'Exportar backup', hint: 'Ação', to: '/settings?tab=data' },
+    { label: 'Abrir lixeira', hint: 'Ação', to: '/trash' },
   ];
   const results = query.trim()
     ? [

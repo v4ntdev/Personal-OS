@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Check, GripVertical, Plus, Trash2 } from
 import { cx, dateKey, formatDate } from '../core';
 import { db, type Block, type BlockType } from '../db';
 import { createEntity, softDelete, updateEntity } from '../repo';
-import { softDeletePage } from '../lib/relations';
+import { restorePage, softDeletePage } from '../lib/relations';
 import { useUi } from '../store';
 import { Badge, Button, Card, EmptyState, IconButton } from '../ui';
 
@@ -268,7 +268,7 @@ export default function PageEditor() {
     if (!page) return;
     if (!window.confirm('Excluir esta página? Ela vai para a lixeira e pode ser restaurada depois.')) return;
     await softDeletePage(page.id);
-    notify('Página movida para a lixeira.', 'success');
+    notify('Página movida para a lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restorePage(page.id).then(() => navigate(`/pages/${page.id}`)); } });
     navigate('/pages');
   }
 

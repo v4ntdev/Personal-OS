@@ -139,3 +139,87 @@ export async function hardDeletePage(pageId: string): Promise<void> {
     await db.pages.delete(pageId);
   });
 }
+
+export async function softDeleteDatabase(databaseId: string): Promise<void> {
+  const records = await db.dbRecords.where('databaseId').equals(databaseId).toArray();
+  const t = Date.now();
+  await db.transaction('rw', [db.databases, db.dbRecords, db.changeLog], async () => {
+    const row = await db.databases.get(databaseId);
+    if (row) {
+      await db.databases.put({ ...row, deletedAt: t, updatedAt: t, rev: row.rev + 1, archivedAt: row.archivedAt ?? null });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}`, entityType: 'database', entityId: databaseId, op: 'delete', rev: row.rev + 1, at: t, deviceId: row.deviceId, fieldMask: ['deletedAt'] });
+    }
+    for (const r of records) {
+      if (r.deletedAt !== null) continue;
+      await db.dbRecords.put({ ...r, deletedAt: t, updatedAt: t, rev: r.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}-${r.id.slice(0,4)}`, entityType: 'dbRecord', entityId: r.id, op: 'delete', rev: r.rev + 1, at: t, deviceId: r.deviceId, fieldMask: ['deletedAt'] });
+    }
+  });
+}
+
+export async function restoreDatabase(databaseId: string): Promise<void> {
+  const records = await db.dbRecords.where('databaseId').equals(databaseId).toArray();
+  const t = Date.now();
+  await db.transaction('rw', [db.databases, db.dbRecords, db.changeLog], async () => {
+    const row = await db.databases.get(databaseId);
+    if (row) {
+      await db.databases.put({ ...row, deletedAt: null, updatedAt: t, rev: row.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}`, entityType: 'database', entityId: databaseId, op: 'restore', rev: row.rev + 1, at: t, deviceId: row.deviceId, fieldMask: ['deletedAt'] });
+    }
+    for (const r of records) {
+      if (r.deletedAt === null) continue;
+      await db.dbRecords.put({ ...r, deletedAt: null, updatedAt: t, rev: r.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}-${r.id.slice(0,4)}`, entityType: 'dbRecord', entityId: r.id, op: 'restore', rev: r.rev + 1, at: t, deviceId: r.deviceId, fieldMask: ['deletedAt'] });
+    }
+  });
+}
+
+export async function hardDeleteDatabase(databaseId: string): Promise<void> {
+  const records = await db.dbRecords.where('databaseId').equals(databaseId).toArray();
+  await db.transaction('rw', [db.databases, db.dbRecords], async () => {
+    await db.dbRecords.bulkDelete(records.map((r) => r.id));
+    await db.databases.delete(databaseId);
+  });
+}
+
+export async function softDeleteStudySubject(subjectId: string): Promise<void> {
+  const sessions = await db.studySessions.where('subjectId').equals(subjectId).toArray();
+  const t = Date.now();
+  await db.transaction('rw', [db.studySubjects, db.studySessions, db.changeLog], async () => {
+    const row = await db.studySubjects.get(subjectId);
+    if (row) {
+      await db.studySubjects.put({ ...row, deletedAt: t, updatedAt: t, rev: row.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}`, entityType: 'studySubject', entityId: subjectId, op: 'delete', rev: row.rev + 1, at: t, deviceId: row.deviceId, fieldMask: ['deletedAt'] });
+    }
+    for (const sess of sessions) {
+      if (sess.deletedAt !== null) continue;
+      await db.studySessions.put({ ...sess, deletedAt: t, updatedAt: t, rev: sess.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}-${sess.id.slice(0,4)}`, entityType: 'studySession', entityId: sess.id, op: 'delete', rev: sess.rev + 1, at: t, deviceId: sess.deviceId, fieldMask: ['deletedAt'] });
+    }
+  });
+}
+
+export async function restoreStudySubject(subjectId: string): Promise<void> {
+  const sessions = await db.studySessions.where('subjectId').equals(subjectId).toArray();
+  const t = Date.now();
+  await db.transaction('rw', [db.studySubjects, db.studySessions, db.changeLog], async () => {
+    const row = await db.studySubjects.get(subjectId);
+    if (row) {
+      await db.studySubjects.put({ ...row, deletedAt: null, updatedAt: t, rev: row.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}`, entityType: 'studySubject', entityId: subjectId, op: 'restore', rev: row.rev + 1, at: t, deviceId: row.deviceId, fieldMask: ['deletedAt'] });
+    }
+    for (const sess of sessions) {
+      if (sess.deletedAt === null) continue;
+      await db.studySessions.put({ ...sess, deletedAt: null, updatedAt: t, rev: sess.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}-${sess.id.slice(0,4)}`, entityType: 'studySession', entityId: sess.id, op: 'restore', rev: sess.rev + 1, at: t, deviceId: sess.deviceId, fieldMask: ['deletedAt'] });
+    }
+  });
+}
+
+export async function hardDeleteStudySubject(subjectId: string): Promise<void> {
+  const sessions = await db.studySessions.where('subjectId').equals(subjectId).toArray();
+  await db.transaction('rw', [db.studySubjects, db.studySessions], async () => {
+    await db.studySessions.bulkDelete(sessions.map((s) => s.id));
+    await db.studySubjects.delete(subjectId);
+  });
+}
