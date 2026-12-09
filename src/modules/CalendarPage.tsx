@@ -77,7 +77,7 @@ export default function CalendarPage() {
   }
 
   async function remove(e: CalendarEvent) {
-    if (!window.confirm(`Excluir "${e.title}"?`)) return;
+    if (!window.confirm(`Excluir "${e.title}"? Ele irá para a Lixeira.`)) return;
     await softDelete(db.events, e.id, 'event');
     setOpen(false);
     notify('Evento movido para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreEntity(db.events, e.id, 'event'); } });

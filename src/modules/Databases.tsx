@@ -74,10 +74,10 @@ export default function Databases() {
   }
 
   async function removeRecord(record: DbRecord) {
-    if (!window.confirm('Excluir este registro?')) return;
+    if (!window.confirm('Excluir este registro? Ele irá para a Lixeira.')) return;
     await softDelete(db.dbRecords, record.id, 'dbRecord');
     if (editingRecord?.id === record.id) closeRecord();
-    notify('Registro movido para a lixeira.', 'success');
+    notify('Registro movido para a lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void import('../repo').then((m) => m.restoreEntity(db.dbRecords, record.id, 'dbRecord')); } });
   }
 
   async function removeDb(d: DatabaseDef) {

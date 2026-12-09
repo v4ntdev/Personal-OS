@@ -223,3 +223,45 @@ export async function hardDeleteStudySubject(subjectId: string): Promise<void> {
     await db.studySubjects.delete(subjectId);
   });
 }
+
+export async function softDeleteHabit(habitId: string): Promise<void> {
+  const entries = await db.habitEntries.where('habitId').equals(habitId).toArray();
+  const t = Date.now();
+  await db.transaction('rw', [db.habits, db.habitEntries, db.changeLog], async () => {
+    const row = await db.habits.get(habitId);
+    if (row) {
+      await db.habits.put({ ...row, deletedAt: t, updatedAt: t, rev: row.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}`, entityType: 'habit', entityId: habitId, op: 'delete', rev: row.rev + 1, at: t, deviceId: row.deviceId, fieldMask: ['deletedAt'] });
+    }
+    for (const e of entries) {
+      if (e.deletedAt !== null) continue;
+      await db.habitEntries.put({ ...e, deletedAt: t, updatedAt: t, rev: e.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}-${e.id.slice(0,4)}`, entityType: 'habitEntry', entityId: e.id, op: 'delete', rev: e.rev + 1, at: t, deviceId: e.deviceId, fieldMask: ['deletedAt'] });
+    }
+  });
+}
+
+export async function restoreHabit(habitId: string): Promise<void> {
+  const entries = await db.habitEntries.where('habitId').equals(habitId).toArray();
+  const t = Date.now();
+  await db.transaction('rw', [db.habits, db.habitEntries, db.changeLog], async () => {
+    const row = await db.habits.get(habitId);
+    if (row) {
+      await db.habits.put({ ...row, deletedAt: null, updatedAt: t, rev: row.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}`, entityType: 'habit', entityId: habitId, op: 'restore', rev: row.rev + 1, at: t, deviceId: row.deviceId, fieldMask: ['deletedAt'] });
+    }
+    for (const e of entries) {
+      if (e.deletedAt === null) continue;
+      await db.habitEntries.put({ ...e, deletedAt: null, updatedAt: t, rev: e.rev + 1 });
+      await db.changeLog.add({ id: `cl-${t}-${Math.random().toString(36).slice(2,8)}-${e.id.slice(0,4)}`, entityType: 'habitEntry', entityId: e.id, op: 'restore', rev: e.rev + 1, at: t, deviceId: e.deviceId, fieldMask: ['deletedAt'] });
+    }
+  });
+}
+
+export async function hardDeleteHabit(habitId: string): Promise<void> {
+  const entries = await db.habitEntries.where('habitId').equals(habitId).toArray();
+  await db.transaction('rw', [db.habits, db.habitEntries], async () => {
+    await db.habitEntries.bulkDelete(entries.map((e) => e.id));
+    await db.habits.delete(habitId);
+  });
+}

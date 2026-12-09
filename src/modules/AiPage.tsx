@@ -220,12 +220,17 @@ export default function AiPage() {
   }
 
   async function deleteConversation(id: string) {
-    if (!window.confirm('Excluir esta conversa?')) return;
+    if (!window.confirm('Excluir esta conversa? Ela irá para o histórico apagado localmente.')) return;
     const msgs = await db.aiMessages.where('conversationId').equals(id).toArray();
     for (const m of msgs) await softDelete(db.aiMessages, m.id, 'aiMessage');
     await softDelete(db.aiConversations, id, 'aiConversation');
     if (conversationId === id) setConversationId(null);
-    notify('Conversa excluída.', 'success');
+    notify('Conversa excluída.', 'success', { actionLabel: 'Desfazer', onAction: async () => {
+      await import('../repo').then(async (m) => {
+        await m.restoreEntity(db.aiConversations, id, 'aiConversation');
+        for (const msg of msgs) await m.restoreEntity(db.aiMessages, msg.id, 'aiMessage');
+      });
+    } });
   }
 
   return (

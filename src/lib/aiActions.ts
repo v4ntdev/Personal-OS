@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { addDays, dateKey, parseMoneyToMinor } from '../core';
 import { db, type FinanceAccount, type StudySubject, type Task } from '../db';
-import { clearAreaReferences, clearFinanceCategoryReferences, clearGoalReferences, clearProjectReferences, softDeletePage } from './relations';
+import { clearAreaReferences, clearFinanceCategoryReferences, clearGoalReferences, clearProjectReferences, softDeleteHabit, softDeletePage } from './relations';
 import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
 
 const taskStatuses = ['inbox', 'todo', 'doing', 'blocked', 'done', 'cancelled'] as const;
@@ -838,8 +838,7 @@ async function applyAction(action: AiAction, ask: (message: string) => boolean):
     case 'habit.delete': {
       const habit = await requireHabit(action.habit);
       if (!ask(`Excluir o hábito "${habit.name}" e seus registros?`)) return 'Exclusão do hábito cancelada.';
-      await db.habitEntries.where('habitId').equals(habit.id).delete();
-      await softDelete(db.habits, habit.id, 'habit');
+      await softDeleteHabit(habit.id);
       return `Hábito excluído: ${habit.name}.`;
     }
 

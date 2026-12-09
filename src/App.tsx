@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -12,23 +12,23 @@ import { ensureSeed, finishTourDemo, startTourDemo } from './seed';
 import { getSetting, recordUsage } from './repo';
 import { useUi } from './store';
 import { DynIcon, IconButton } from './ui';
-import Dashboard from './modules/Dashboard';
-import Pages from './modules/Pages';
-import PageEditor from './modules/PageEditor';
-import Databases from './modules/Databases';
-import Tasks from './modules/Tasks';
-import Projects from './modules/Projects';
-import Goals from './modules/Goals';
-import Habits from './modules/Habits';
-import CalendarPage from './modules/CalendarPage';
-import Finance from './modules/Finance';
-import Studies from './modules/Studies';
-import Knowledge from './modules/Knowledge';
-import Intelligence from './modules/Intelligence';
-import AiPage from './modules/AiPage';
-import SettingsPage from './modules/SettingsPage';
-import AreasPage from './modules/AreasPage';
-import TrashPage from './modules/TrashPage';
+const Dashboard = lazy(() => import('./modules/Dashboard'));
+const Pages = lazy(() => import('./modules/Pages'));
+const PageEditor = lazy(() => import('./modules/PageEditor'));
+const Databases = lazy(() => import('./modules/Databases'));
+const Tasks = lazy(() => import('./modules/Tasks'));
+const Projects = lazy(() => import('./modules/Projects'));
+const Goals = lazy(() => import('./modules/Goals'));
+const Habits = lazy(() => import('./modules/Habits'));
+const CalendarPage = lazy(() => import('./modules/CalendarPage'));
+const Finance = lazy(() => import('./modules/Finance'));
+const Studies = lazy(() => import('./modules/Studies'));
+const Knowledge = lazy(() => import('./modules/Knowledge'));
+const Intelligence = lazy(() => import('./modules/Intelligence'));
+const AiPage = lazy(() => import('./modules/AiPage'));
+const SettingsPage = lazy(() => import('./modules/SettingsPage'));
+const AreasPage = lazy(() => import('./modules/AreasPage'));
+const TrashPage = lazy(() => import('./modules/TrashPage'));
 
 const nav = [
   { group: 'Visão geral', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }] },
@@ -316,7 +316,11 @@ function Palette() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
-  const pages = useLiveQuery(() => db.pages.filter((p) => p.deletedAt === null).toArray(), [], []);
+  const pages = useLiveQuery(() => db.pages.filter((p) => p.deletedAt === null).limit(60).toArray(), [], []);
+  const tasks = useLiveQuery(() => db.tasks.filter((t) => t.deletedAt === null).limit(40).toArray(), [], []);
+  const projects = useLiveQuery(() => db.projects.filter((p) => p.deletedAt === null).limit(30).toArray(), [], []);
+  const goals = useLiveQuery(() => db.goals.filter((g) => g.deletedAt === null).limit(30).toArray(), [], []);
+  const habits = useLiveQuery(() => db.habits.filter((h) => h.deletedAt === null).limit(30).toArray(), [], []);
 
   const staticCmds = [
     ...nav.flatMap((g) => g.items.map((i) => ({ label: i.label, hint: g.group, to: i.to }))),
@@ -327,11 +331,16 @@ function Palette() {
     { label: 'Ir para finanças', hint: 'Módulo', to: '/finance' },
     { label: 'Ir para estudos', hint: 'Módulo', to: '/studies' },
   ];
-  const results = query.trim()
+  const q = query.trim().toLowerCase();
+  const results = q
     ? [
-        ...staticCmds.filter((c) => c.label.toLowerCase().includes(query.toLowerCase())).map((c) => ({ ...c, icon: 'arrow-right' })),
-        ...(pages ?? []).filter((p) => p.title.toLowerCase().includes(query.toLowerCase())).map((p) => ({ label: p.title, hint: 'Página', to: `/pages/${p.id}`, icon: p.icon ?? 'file-text' })),
-      ].slice(0, 12)
+        ...staticCmds.filter((c) => c.label.toLowerCase().includes(q)).map((c) => ({ ...c, icon: 'arrow-right' })),
+        ...(pages ?? []).filter((p) => (p.title || '').toLowerCase().includes(q)).map((p) => ({ label: p.title || 'Sem título', hint: 'Página', to: `/pages/${p.id}`, icon: p.icon ?? 'file-text' })),
+        ...(tasks ?? []).filter((t) => (t.title || '').toLowerCase().includes(q)).map((t) => ({ label: t.title || 'Sem título', hint: 'Tarefa', to: '/tasks', icon: 'check-circle-2' })),
+        ...(projects ?? []).filter((p) => (p.name || '').toLowerCase().includes(q)).map((p) => ({ label: p.name || 'Sem nome', hint: 'Projeto', to: '/projects', icon: 'target' })),
+        ...(goals ?? []).filter((g) => (g.title || '').toLowerCase().includes(q)).map((g) => ({ label: g.title || 'Sem título', hint: 'Meta', to: '/goals', icon: 'goal' })),
+        ...(habits ?? []).filter((h) => (h.name || '').toLowerCase().includes(q)).map((h) => ({ label: h.name || 'Sem nome', hint: 'Hábito', to: '/habits', icon: 'list-todo' })),
+      ].slice(0, 14)
     : staticCmds.slice(0, 10).map((c) => ({ ...c, icon: 'arrow-right' }));
 
   useEffect(() => {
@@ -541,6 +550,7 @@ function Shell() {
           </div>
         </header>
         <main className="content">
+          <Suspense fallback={<div className="page-loading"><div className="skeleton" style={{height:32,width:220,marginBottom:16}} /><div className="skeleton" style={{height:120}} /></div>}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/pages" element={<Pages />} />
@@ -561,6 +571,7 @@ function Shell() {
             <Route path="/trash" element={<TrashPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </main>
       </div>
 

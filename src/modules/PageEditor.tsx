@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDown, ArrowLeft, ArrowUp, Check, GripVertical, Plus, Trash2 } from 'lucide-react';
@@ -42,6 +42,13 @@ function BlockRow({
       ref.current?.setSelectionRange(len, len);
     }
   }, [autoFocus]);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text, block.type]);
 
   useEffect(() => {
     if (!mounted.current) { mounted.current = true; return; }
@@ -203,7 +210,7 @@ export default function PageEditor() {
   if (!page) {
     return (
       <Card>
-        <EmptyState title="Página não encontrada" description="Ela pode ter sido excluída ou o link está incorreto." action={<Button onClick={() => navigate('/pages')}>Voltar para páginas</Button>} />
+        <EmptyState title="Página não encontrada" description="Ela pode ter sido removida ou o link está incorreto." action={<Button onClick={() => navigate('/pages')}>Voltar para páginas</Button>} />
       </Card>
     );
   }
@@ -272,7 +279,7 @@ export default function PageEditor() {
     navigate('/pages');
   }
 
-  const savingLabel = state === 'saving' ? 'Salvando…' : state === 'error' ? 'Falha ao salvar' : 'Salvo';
+  const savingLabel = state === 'saving' ? 'Salvando...' : state === 'error' ? 'Falha ao salvar' : 'Salvo';
 
   return (
     <div>
@@ -294,7 +301,7 @@ export default function PageEditor() {
         <div className="editor-meta">
           <Badge tone="neutral">{page.kind === 'note' ? 'Nota' : page.kind === 'dashboard' ? 'Dashboard' : 'Documento'}</Badge>
           <span className="tiny">editada em {formatDate(dateKey(new Date(page.updatedAt)), { day: '2-digit', month: 'long' })}</span>
-          <span className="tiny">· {(blocks ?? []).length} bloco(s)</span>
+          <span className="tiny">{(blocks ?? []).length} bloco(s)</span>
           <button className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }} onClick={removePage}><Trash2 size={13} />Excluir</button>
         </div>
 

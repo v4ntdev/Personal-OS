@@ -135,7 +135,7 @@ export default function AreasPage() {
           <Field label="Ícone (nome Lucide)"><Input value={draft.icon} onChange={(event) => setDraft({ ...draft, icon: event.target.value })} placeholder="layers" /></Field>
           <Field label="Cor"><Select value={draft.color} onChange={(event) => setDraft({ ...draft, color: event.target.value })}>{colors.map((color) => <option key={color.value} value={color.value}>{color.label}</option>)}</Select></Field>
         </div>
-        <p className="tiny">Arquivar não apaga os registros vinculados. Excluir remove apenas a área; os registros continuam salvos.</p>
+        <p className="tiny">Arquivar não apaga os registros vinculados. Excluir remove apenas a área; os itens continuam existindo sem área.</p>
       </Modal>
     </div>
   );

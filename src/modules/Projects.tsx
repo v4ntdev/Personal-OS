@@ -68,7 +68,7 @@ export default function Projects() {
   }
 
   async function remove(p: Project) {
-    if (!window.confirm(`Excluir "${p.name}"? As tarefas continuam existindo, mas ficam sem projeto.`)) return;
+    if (!window.confirm(`Excluir "${p.name}"? Ele irá para a Lixeira. As tarefas continuam existindo, mas ficam sem projeto.`)) return;
     await clearProjectReferences(p.id as string);
     await softDelete(db.projects, p.id as string, 'project');
     setOpen(false);

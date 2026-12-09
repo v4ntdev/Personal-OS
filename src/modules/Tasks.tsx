@@ -134,10 +134,10 @@ export default function Tasks() {
   }
 
   async function remove(task: Task) {
-    if (!window.confirm(`Excluir "${task.title}"?`)) return;
+    if (!window.confirm(`Excluir "${task.title}"? Ela irá para a Lixeira.`)) return;
     await softDelete(db.tasks, task.id, 'task');
     setOpen(false);
-    notify('Tarefa movida para a lixeira.', 'success');
+    notify('Tarefa movida para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void import('../repo').then((m) => m.restoreEntity(db.tasks, task.id, 'task')); } });
   }
 
   async function clearCompleted() {

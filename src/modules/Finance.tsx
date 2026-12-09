@@ -70,7 +70,7 @@ export default function Finance() {
     setOpen(false);
   }
   async function removeTx(t: FinanceTransaction) {
-    if (!window.confirm(`Excluir lançamento "${t.description}"?`)) return;
+    if (!window.confirm(`Excluir lançamento "${t.description}"? Ele irá para a Lixeira.`)) return;
     await softDelete(db.financeTransactions, t.id, 'financeTransaction');
     setOpen(false);
     notify('Lançamento movido para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreEntity(db.financeTransactions, t.id, 'financeTransaction'); } });
@@ -81,12 +81,12 @@ export default function Finance() {
   async function removeAccount(a: FinanceAccount) {
     const linked = (txs ?? []).filter((t) => t.accountId === a.id).length;
     if (linked > 0) {
-      notify(`Não é possível excluir "${a.name}" porque existem ${linked} lançamento(s) vinculados. Reatribua ou exclua os lançamentos primeiro.`, 'error');
+      notify(`Não é possível excluir "${a.name}" porque existem ${linked} lançamento(s) vinculados. Reatribua ou exclua os lançamentos antes.`, 'error');
       return;
     }
-    if (!window.confirm(`Excluir conta "${a.name}"?`)) return;
+    if (!window.confirm(`Excluir conta "${a.name}"? Ela irá para a Lixeira.`)) return;
     await softDelete(db.financeAccounts, a.id, 'financeAccount');
-    notify('Conta excluída.', 'success');
+    notify('Conta movida para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreEntity(db.financeAccounts, a.id, 'financeAccount'); } });
   }
   async function saveAccount() {
     const name = accName.trim();

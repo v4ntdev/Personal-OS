@@ -77,7 +77,7 @@ export default function Goals() {
   }
 
   async function remove(g: Goal) {
-    if (!window.confirm(`Excluir a meta "${g.title}"? Tarefas e projetos vinculados continuam existindo, mas ficam sem meta.`)) return;
+    if (!window.confirm(`Excluir a meta "${g.title}"? Ela irá para a Lixeira. Tarefas e projetos vinculados continuam existindo, mas ficam sem meta.`)) return;
     await clearGoalReferences(g.id);
     await softDelete(db.goals, g.id, 'goal');
     setOpen(false);

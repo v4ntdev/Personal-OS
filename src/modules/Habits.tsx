@@ -4,6 +4,7 @@ import { Check, Flame, Plus, Trash2 } from 'lucide-react';
 import { addDays, cx, dateKey, weekdayShort } from '../core';
 import { db, type Habit } from '../db';
 import { createEntity, restoreEntity, softDelete, updateEntity } from '../repo';
+import { restoreHabit, softDeleteHabit } from '../lib/relations';
 import { useUi } from '../store';
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select } from '../ui';
 
@@ -77,11 +78,10 @@ export default function Habits() {
   }
 
   async function remove(h: Habit) {
-    if (!window.confirm(`Excluir "${h.name}" e seus registros?`)) return;
-    await db.habitEntries.where('habitId').equals(h.id).delete();
-    await softDelete(db.habits, h.id, 'habit');
+    if (!window.confirm(`Excluir "${h.name}" e seus registros? Ele irá para a Lixeira.`)) return;
+    await softDeleteHabit(h.id);
     setOpen(false);
-    notify('Hábito excluído.', 'success');
+    notify('Hábito movido para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void restoreHabit(h.id); } });
   }
 
   return (

@@ -173,10 +173,10 @@ export default function Studies() {
   }
 
   async function removeSession(id: string) {
-    if (!window.confirm('Excluir esta sessão?')) return;
+    if (!window.confirm('Excluir esta sessão? Ela irá para a Lixeira.')) return;
     await softDelete(db.studySessions, id, 'studySession');
     closeSession();
-    notify('Sessão excluída.', 'success');
+    notify('Sessão movida para a Lixeira.', 'success', { actionLabel: 'Desfazer', onAction: () => { void import('../repo').then((m) => m.restoreEntity(db.studySessions, id, 'studySession')); } });
   }
 
   return (

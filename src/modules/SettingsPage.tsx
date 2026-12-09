@@ -205,7 +205,7 @@ export default function SettingsPage() {
               <h2>Dados e backup</h2>
               <p className="tiny">Seus dados ficam no IndexedDB deste navegador. Exporte backups regularmente — storage do navegador pode ser limpo.</p>
               <div className="setting-row">
-                <div><h3>Exportar backup</h3><p>Gera um arquivo JSON com todas as tabelas. {lastBackupAt ? `Último backup: ${new Date(lastBackupAt).toLocaleString('pt-BR')}.` : 'Nenhum backup exportado ainda.'}</p></div>
+                <div><h3>Exportar backup</h3><p>Gera um arquivo JSON com todas as tabelas. {lastBackupAt ? `Último backup: ${new Date(lastBackupAt).toLocaleString()}.` : 'Nenhum backup registrado ainda.'}</p></div>
                 <Button variant="secondary" icon={<Download size={14} />} onClick={exportBackup}>Exportar</Button>
               </div>
               <div className="setting-row">
